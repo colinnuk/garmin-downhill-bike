@@ -29,3 +29,26 @@ function hrZoneIsUnknownWithoutHrOrZones(logger as Logger) as Boolean {
     Test.assert(HrZones.zoneFor(140, [] as Array<Number>) == null);
     return true;
 }
+
+(:test)
+function maxHrIsTheTopOfZoneFive(logger as Logger) as Boolean {
+    Test.assertEqual(HrZones.maxHr(TEST_ZONES, null) as Number, 190);
+    return true;
+}
+
+(:test)
+function maxHrFallsBackToTheDefaultZones(logger as Logger) as Boolean {
+    var defaultZones = [90, 110, 128, 146, 164, 182] as Array<Number>;
+    Test.assertEqual(HrZones.maxHr(TEST_ZONES, defaultZones) as Number, 190);
+    Test.assertEqual(HrZones.maxHr(null, defaultZones) as Number, 182);
+    Test.assertEqual(HrZones.maxHr([] as Array<Number>, defaultZones) as Number, 182);
+    Test.assertEqual(HrZones.maxHr([0, 0, 0, 0, 0, 0] as Array<Number>, defaultZones) as Number, 182);
+    return true;
+}
+
+(:test)
+function maxHrIsUnknownWithoutZones(logger as Logger) as Boolean {
+    Test.assert(HrZones.maxHr(null, null) == null);
+    Test.assert(HrZones.maxHr([] as Array<Number>, [0, 0, 0, 0, 0, 0] as Array<Number>) == null);
+    return true;
+}

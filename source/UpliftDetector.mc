@@ -20,6 +20,8 @@ class DetectorConfig {
     public var upliftSpeedKmh as Float = 15.0;
     public var holdTimeS as Float = 15.0;
     public var resumeSpeedKmh as Float = 6.0;
+    // From the user profile; null disables the HR tie-breaker.
+    public var maxHr as Number? = null;
 
     function initialize() {
     }
@@ -37,6 +39,10 @@ class UpliftDetector {
     private const LEVEL_TOLERANCE_MPH = 200.0;
     // Below this speed (m/s) the rider is stationary, which never changes state.
     private const STATIONARY_SPEED_MPS = 0.5;
+    // HR breaks the tie only when the strongest uplift signal is within this fraction of its threshold.
+    private const TIE_BAND = 0.2;
+    // HR above this fraction of max HR means the climb is human-powered.
+    private const HUMAN_POWERED_HR_FRACTION = 0.7;
 
     private var _config as DetectorConfig;
     private var _state as Detection.State = Detection.STATE_RUN;
@@ -46,6 +52,8 @@ class UpliftDetector {
     private var _altitudes as Array<Float> = [] as Array<Float>;
     private var _speedTimesMs as Array<Number> = [] as Array<Number>;
     private var _speeds as Array<Float> = [] as Array<Float>;
+    private var _hrTimesMs as Array<Number> = [] as Array<Number>;
+    private var _hrs as Array<Float> = [] as Array<Float>;
 
     function initialize(config as DetectorConfig) {
         _config = config;
@@ -70,13 +78,17 @@ class UpliftDetector {
             _speedTimesMs.add(timestampMs);
             _speeds.add(speedMps);
         }
+        if (hr != null) {
+            _hrTimesMs.add(timestampMs);
+            _hrs.add(hr.toFloat());
+        }
         prune(timestampMs);
 
         var climbRate = climbRateMetresPerHour();
-        var speed = averageSpeedMps();
+        var speed = average(_speeds);
 
         if (_state == Detection.STATE_RUN) {
-            if (!isUpliftCondition(climbRate, speed)) {
+            if (!isUpliftCondition(climbRate, speed, average(_hrs))) {
                 _holdStartMs = null;
                 return Detection.TRANSITION_NONE;
             }
@@ -99,14 +111,25 @@ class UpliftDetector {
     }
 
     // Uplift condition: altitude rising AND (climbing fast OR moving fast).
-    private function isUpliftCondition(climbRate as Float?, speed as Float?) as Boolean {
+    // Near the thresholds, HR breaks the tie: a hard-working rider is climbing under their own power.
+    private function isUpliftCondition(climbRate as Float?, speed as Float?, hr as Float?) as Boolean {
         if (climbRate == null || climbRate <= LEVEL_TOLERANCE_MPH) {
             return false;
         }
-        if (climbRate > _config.climbRateMetresPerHour) {
-            return true;
+        // The strongest signal, as a fraction of its threshold.
+        var strength = climbRate / _config.climbRateMetresPerHour;
+        if (speed != null) {
+            var speedStrength = speed * 3.6 / _config.upliftSpeedKmh;
+            if (speedStrength > strength) {
+                strength = speedStrength;
+            }
         }
-        return speed != null && speed * 3.6 > _config.upliftSpeedKmh;
+        var maxHr = _config.maxHr;
+        if (hr != null && maxHr != null && maxHr > 0
+                && strength >= 1.0 - TIE_BAND && strength <= 1.0 + TIE_BAND) {
+            return hr <= maxHr * HUMAN_POWERED_HR_FRACTION;
+        }
+        return strength > 1.0;
     }
 
     // Off the lift: level and moving at riding speed, or descending (but not standing still).
@@ -145,14 +168,14 @@ class UpliftDetector {
         return covariance / variance * 3600.0;
     }
 
-    private function averageSpeedMps() as Float? {
-        var n = _speeds.size();
+    private function average(values as Array<Float>) as Float? {
+        var n = values.size();
         if (n == 0) {
             return null;
         }
         var sum = 0.0;
         for (var i = 0; i < n; i++) {
-            sum += _speeds[i];
+            sum += values[i];
         }
         return sum / n;
     }
@@ -175,6 +198,14 @@ class UpliftDetector {
         if (drop > 0) {
             _speedTimesMs = _speedTimesMs.slice(drop, null);
             _speeds = _speeds.slice(drop, null);
+        }
+        drop = 0;
+        while (drop < _hrTimesMs.size() && _hrTimesMs[drop] < oldest) {
+            drop++;
+        }
+        if (drop > 0) {
+            _hrTimesMs = _hrTimesMs.slice(drop, null);
+            _hrs = _hrs.slice(drop, null);
         }
     }
 }

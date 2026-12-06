@@ -223,6 +223,96 @@ function missingAltitudeAndSpeedSamplesAreTolerated(logger as Logger) as Boolean
     return true;
 }
 
+// HR tie-breaker traces use max HR 190, so the 70% line is 133 bpm.
+// Default thresholds: 1,500 m/h and 15 km/h, so the +/-20% band is 1,200-1,800 m/h and 12-18 km/h.
+
+(:test)
+function nearThresholdClimbWithHighHrStaysRun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    trace.setHr(160);
+    trace.segment(30, 0, 12);
+    trace.segment(300, 1700, 6);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    Test.assertEqual(trace.transitionCount(), 0);
+    return true;
+}
+
+(:test)
+function nearThresholdClimbWithLowHrBecomesUplift(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    trace.setHr(100);
+    trace.segment(30, 0, 12);
+    trace.segment(300, 1300, 5);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    Test.assertEqual(trace.transitionCount(), 1);
+    return true;
+}
+
+(:test)
+function nearThresholdSpeedWithHighHrStaysRun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    trace.setHr(165);
+    trace.segment(300, 900, 16);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    Test.assertEqual(trace.transitionCount(), 0);
+    return true;
+}
+
+(:test)
+function hrAtSeventyPercentOfMaxCountsAsUplift(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(200));
+    trace.setHr(140);
+    trace.segment(300, 1700, 6);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    return true;
+}
+
+(:test)
+function nearThresholdClimbWithoutHrIsDecidedByThresholds(logger as Logger) as Boolean {
+    var above = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    above.segment(300, 1700, 6);
+    Test.assertEqual(above.state(), Detection.STATE_UPLIFT);
+
+    var below = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    below.segment(300, 1300, 5);
+    Test.assertEqual(below.state(), Detection.STATE_RUN);
+    return true;
+}
+
+(:test)
+function hrIsIgnoredWithoutMaxHr(logger as Logger) as Boolean {
+    var highHr = new DetectorTrace(new DetectorConfig());
+    highHr.setHr(180);
+    highHr.segment(300, 1700, 6);
+    Test.assertEqual(highHr.state(), Detection.STATE_UPLIFT);
+
+    var lowHr = new DetectorTrace(new DetectorConfig());
+    lowHr.setHr(90);
+    lowHr.segment(300, 1300, 5);
+    Test.assertEqual(lowHr.state(), Detection.STATE_RUN);
+    return true;
+}
+
+(:test)
+function clearLiftWithHighHrStaysUplift(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    trace.setHr(170);
+    trace.assertLiftBecomesUplift(2500, 10, 15);
+    return true;
+}
+
+(:test)
+function slowPushWithLowHrStaysRun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(DetectorTrace.configWithMaxHr(190));
+    trace.setJitterM(0.3);
+    trace.setHr(90);
+    trace.segment(60, -2000, 20);
+    trace.segment(300, 600, 4);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    Test.assertEqual(trace.transitionCount(), 0);
+    return true;
+}
+
 (:test)
 function noAltitudeAtAllNeverChangesState(logger as Logger) as Boolean {
     var detector = new UpliftDetector(new DetectorConfig());
