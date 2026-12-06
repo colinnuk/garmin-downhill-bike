@@ -1,2 +1,49 @@
 # garmin-downhill-bike
-DH Bike Activity for Garmin
+
+**Downhill MTB**: a Connect IQ watch activity for downhill mountain biking. It records rides like the native Mountain Bike app, but detects uplift (lifts, gondolas, shuttles) the way the Ski app does and leaves it out.
+
+Target device: Fenix 7 (`fenix7`). More devices are added to `manifest.xml` as the build validates them.
+
+## Prerequisites
+
+- Connect IQ SDK 9.3.0 installed through the SDK Manager, with the device profiles you build for (for example `fenix7`).
+- Java on `PATH` (the SDK tools need it).
+- A Connect IQ developer key (DER format).
+
+`build.ps1` finds the SDK from `CIQ_SDK_HOME`, or else the SDK Manager's current SDK (`%APPDATA%\Garmin\ConnectIQ\current-sdk.cfg`).
+
+## Developer key
+
+The key is never committed. Point the build at it in one of these ways (the first one set wins):
+
+1. `.\build.ps1 build -KeyPath C:\path\to\developer_key`
+2. The `GARMIN_DEV_KEY` environment variable:
+   ```powershell
+   $env:GARMIN_DEV_KEY = 'C:\Users\you\Documents\Garmin Dev Key\developer_key'
+   ```
+3. A `.dev-key-path` file in the repo root (gitignored) whose first line is the key's path.
+
+`.gitignore` excludes key files (`*.der`, `*.pem`, `developer_key*`), build output (`bin/`, `*.prg`) and local config (`.dev-key-path`).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `.\build.ps1 build [-Device fenix7]` | Builds `bin\DownhillMtb-<device>.prg`, signed with your key and strictly type-checked (`-l 3`). |
+| `.\build.ps1 test [-Device fenix7]` | Builds the unit-test variant (`monkeyc --unit-test`), starts the simulator if it isn't running, and runs every `(:test)` function. Exits non-zero unless all tests pass. |
+| `.\build.ps1 run [-Device fenix7]` | Builds, then launches the app in the simulator. |
+
+Unit tests live in `test/` and are compiled only into the unit-test build.
+
+## Sideloading to a watch
+
+1. Run `.\build.ps1 build`.
+2. Connect the watch by USB. It mounts as a drive (on newer firmware it appears as an MTP device named after the watch).
+3. Copy `bin\DownhillMtb-fenix7.prg` to `GARMIN\APPS\` on the watch.
+4. Disconnect. "Downhill MTB" appears in the watch's activity list.
+
+## Simulator tips
+
+- The GPS-wait screen shows "Acquiring GPS…" until the device reports usable GPS quality, then "GPS ready, press START".
+- In the simulator, location events come from **Simulation → Activity Data** playback; set the reported quality with **Settings → Set GPS Quality**.
+- BACK on the GPS-wait screen exits the app.
