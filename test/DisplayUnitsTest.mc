@@ -24,6 +24,24 @@ function speedIsBlankWithoutAReading(logger as Logger) as Boolean {
 }
 
 (:test)
+function sensorReadingIsBlankWithoutASensor(logger as Logger) as Boolean {
+    Test.assertEqual(DisplayUnits.readingText(null), "--");
+    Test.assertEqual(DisplayUnits.readingText(0), "0");
+    Test.assertEqual(DisplayUnits.readingText(245), "245");
+    return true;
+}
+
+(:test)
+function clockFollowsThe24HourSetting(logger as Logger) as Boolean {
+    Test.assertEqual(DisplayUnits.timeOfDayText(14, 5, true), "14:05");
+    Test.assertEqual(DisplayUnits.timeOfDayText(0, 30, true), "0:30");
+    Test.assertEqual(DisplayUnits.timeOfDayText(14, 5, false), "2:05");
+    Test.assertEqual(DisplayUnits.timeOfDayText(0, 30, false), "12:30");
+    Test.assertEqual(DisplayUnits.timeOfDayText(12, 0, false), "12:00");
+    return true;
+}
+
+(:test)
 function timerShowsMinutesAndSecondsThenHours(logger as Logger) as Boolean {
     Test.assertEqual(DisplayUnits.durationText(0), "0:00");
     Test.assertEqual(DisplayUnits.durationText(65999), "1:05");

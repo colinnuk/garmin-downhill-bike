@@ -19,6 +19,21 @@ module DisplayUnits {
         return units == System.UNIT_STATUTE ? "mph" : "km/h";
     }
 
+    // HR, power, cadence: "--" when the sensor isn't giving a reading.
+    function readingText(value as Number?) as String {
+        return value == null ? "--" : value.toString();
+    }
+
+    function timeOfDayText(hour as Number, minute as Number, is24Hour as Boolean) as String {
+        if (!is24Hour) {
+            hour = hour % 12;
+            if (hour == 0) {
+                hour = 12;
+            }
+        }
+        return Lang.format("$1$:$2$", [hour, minute.format("%02d")]);
+    }
+
     // m:ss under an hour, h:mm:ss from then on.
     function durationText(ms as Number) as String {
         var totalSeconds = ms / 1000;

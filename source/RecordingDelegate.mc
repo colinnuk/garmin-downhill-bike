@@ -3,11 +3,31 @@ import Toybox.WatchUi;
 
 class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
+    private const SCREEN_COUNT = 2;
+
     private var _controller as RecordingController;
+    private var _screen as Number = 0;
 
     function initialize(controller as RecordingController) {
         BehaviorDelegate.initialize();
         _controller = controller;
+    }
+
+    // DOWN and UP cycle the data screens, wrapping round.
+    function onNextPage() as Boolean {
+        showScreen((_screen + 1) % SCREEN_COUNT, WatchUi.SLIDE_UP);
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        showScreen((_screen + SCREEN_COUNT - 1) % SCREEN_COUNT, WatchUi.SLIDE_DOWN);
+        return true;
+    }
+
+    private function showScreen(screen as Number, transition as WatchUi.SlideType) as Void {
+        _screen = screen;
+        var view = screen == 0 ? new RecordingView() : new HrSensorsView();
+        WatchUi.switchToView(view, self, transition);
     }
 
     // START while recording opens Resume / Save / Discard.
