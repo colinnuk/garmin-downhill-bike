@@ -3,8 +3,8 @@ import Toybox.WatchUi;
 
 class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
-    // Current Run, Session, HR & Sensors; then Map, last, where the watch has one.
-    private const MAP_SCREEN = 3;
+    // Current Run, Session, HR & Sensors, Runs; then Map, last, where the watch has one.
+    private const MAP_SCREEN = 4;
 
     private var _controller as RecordingController;
     private var _screen as Number = 0;
@@ -36,6 +36,8 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
             view = new SessionView(_controller);
         } else if (screen == 2) {
             view = new HrSensorsView();
+        } else if (screen == 3) {
+            view = new RunsView(_controller);
         } else {
             view = MapScreen.create();
         }

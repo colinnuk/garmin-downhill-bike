@@ -27,12 +27,22 @@ module ScreenLayout {
     // obstruction: an [x, y, w, h] area to keep clear of (Instinct's sub-screen), or null.
     function fit(width as Number, height as Number, shape as Number,
             rows as Array<Array<Array<Number>>>, obstruction as Array<Number>?) as Array<Slot> {
-        var tiers = 1;
-        for (var i = 0; i < rows.size(); i++) {
-            if (rows[i].size() > tiers) {
-                tiers = rows[i].size();
-            }
+        var slots = tryFit(width, height, shape, rows, obstruction);
+        if (slots != null) {
+            return slots;
         }
+        var tiers = tierCount(rows);
+        var smallest = 0;
+        for (var i = 0; i < rows.size(); i++) {
+            smallest += sizeAt(rows[i], tiers - 1)[0];
+        }
+        return place(width, height, shape, rows, tiers - 1, 0, (height - smallest) / 2, obstruction, true) as Array<Slot>;
+    }
+
+    // As fit, but null when the stack doesn't fit at any size.
+    function tryFit(width as Number, height as Number, shape as Number,
+            rows as Array<Array<Array<Number>>>, obstruction as Array<Number>?) as Array<Slot>? {
+        var tiers = tierCount(rows);
         var margin = height * 3 / 100;
         var slots = null as Array<Slot>?;
         for (var tier = 0; tier < tiers; tier++) {
@@ -66,11 +76,34 @@ module ScreenLayout {
                 }
             }
         }
-        var smallest = 0;
-        for (var i = 0; i < rows.size(); i++) {
-            smallest += sizeAt(rows[i], tiers - 1)[0];
+        return null;
+    }
+
+    // How many copies of repeated fit below the header rows, at most (0 if none).
+    function mostRows(width as Number, height as Number, shape as Number,
+            header as Array<Array<Array<Number>>>, repeated as Array<Array<Number>>,
+            obstruction as Array<Number>?) as Number {
+        var rows = [] as Array<Array<Array<Number>>>;
+        rows.addAll(header);
+        var count = 0;
+        while (true) {
+            rows.add(repeated);
+            if (tryFit(width, height, shape, rows, obstruction) == null) {
+                return count;
+            }
+            count++;
         }
-        return place(width, height, shape, rows, tiers - 1, 0, (height - smallest) / 2, obstruction, true) as Array<Slot>;
+        return count;
+    }
+
+    function tierCount(rows as Array<Array<Array<Number>>>) as Number {
+        var tiers = 1;
+        for (var i = 0; i < rows.size(); i++) {
+            if (rows[i].size() > tiers) {
+                tiers = rows[i].size();
+            }
+        }
+        return tiers;
     }
 
     // The stack at one tier from top down, or null if a row is too wide for its

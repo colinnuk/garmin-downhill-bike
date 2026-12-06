@@ -53,6 +53,19 @@ module ScreenRows {
 
     // Where each row goes on this screen.
     function fit(dc as Dc, rows as Array<Row>) as Array<ScreenLayout.Slot> {
+        return ScreenLayout.fit(dc.getWidth(), dc.getHeight(),
+            System.getDeviceSettings().screenShape as Number, measure(dc, rows), subscreen());
+    }
+
+    // How many copies of repeated fit on this screen below the header rows.
+    function mostRows(dc as Dc, header as Array<Row>, repeated as Row) as Number {
+        return ScreenLayout.mostRows(dc.getWidth(), dc.getHeight(),
+            System.getDeviceSettings().screenShape as Number, measure(dc, header),
+            measure(dc, [repeated] as Array<Row>)[0], subscreen());
+    }
+
+    // Each row's candidate [height, width] sizes on this device, largest first.
+    function measure(dc as Dc, rows as Array<Row>) as Array<Array<Array<Number>>> {
         var columnGap = dc.getWidth() / 10;
         var sizes = [] as Array<Array<Array<Number>>>;
         for (var i = 0; i < rows.size(); i++) {
@@ -80,8 +93,7 @@ module ScreenRows {
             }
             sizes.add(candidates);
         }
-        return ScreenLayout.fit(dc.getWidth(), dc.getHeight(),
-            System.getDeviceSettings().screenShape as Number, sizes, subscreen());
+        return sizes;
     }
 
     // Instinct-style sub-screen as [x, y, w, h], or null.
