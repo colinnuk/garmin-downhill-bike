@@ -1,0 +1,35 @@
+<strings>
+    <string id="AppName">Downhill MTB</string>
+
+    <string id="GpsAcquiring">Acquiring GPS…</string>
+    <string id="GpsReady">GPS ready</string>
+    <string id="PressStart">press START</string>
+
+    <string id="StateRun">RUN</string>
+    <string id="StateUplift">UPLIFT</string>
+
+    <!-- $1$ is the run number. -->
+    <string id="RunEndTitle">RUN $1$</string>
+    <string id="SessionTitle">SESSION</string>
+    <string id="SummaryTitle">SUMMARY</string>
+
+    <string id="Resume">Resume</string>
+    <string id="Save">Save</string>
+    <string id="Discard">Discard</string>
+    <string id="DiscardConfirm">Discard activity?</string>
+
+    <string id="SettingClimbRateTitle">Uplift climb rate (m/h)</string>
+    <string id="SettingClimbRatePrompt">Climbing faster than this counts as uplift. Default 1500.</string>
+    <string id="SettingClimbRateError">Enter 300 to 6000 m/h.</string>
+    <string id="SettingUpliftSpeedTitle">Uplift speed while climbing (km/h)</string>
+    <string id="SettingUpliftSpeedPrompt">Moving faster than this while climbing counts as uplift. Default 15.</string>
+    <string id="SettingUpliftSpeedError">Enter 5 to 60 km/h.</string>
+    <string id="SettingHoldTimeTitle">Uplift hold time (s)</string>
+    <string id="SettingHoldTimePrompt">How long uplift must last before the run ends. Default 15.</string>
+    <string id="SettingHoldTimeError">Enter 5 to 120 s.</string>
+    <string id="SettingResumeSpeedTitle">Resume speed (km/h)</string>
+    <string id="SettingResumeSpeedPrompt">Riding off a lift at this speed starts a new run. Default 6.</string>
+    <string id="SettingResumeSpeedError">Enter 2 to 30 km/h.</string>
+    <string id="SettingRunAlertsTitle">Run alerts</string>
+    <string id="SettingRunAlertsPrompt">Vibrate and show the run's stats when a run ends, and vibrate when one starts.</string>
+</strings>

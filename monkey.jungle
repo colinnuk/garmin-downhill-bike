@@ -1,0 +1,5 @@
+project.manifest = manifest.xml
+
+# (:test) code in test/ is only compiled into unit-test builds (monkeyc --unit-test).
+base.sourcePath = source;test
+base.resourcePath = resources

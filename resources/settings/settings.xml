@@ -1,0 +1,17 @@
+<settings>
+    <setting propertyKey="@Properties.upliftClimbRate" title="@Strings.SettingClimbRateTitle" prompt="@Strings.SettingClimbRatePrompt">
+        <settingConfig type="numeric" min="300" max="6000" errorMessage="@Strings.SettingClimbRateError" />
+    </setting>
+    <setting propertyKey="@Properties.upliftSpeed" title="@Strings.SettingUpliftSpeedTitle" prompt="@Strings.SettingUpliftSpeedPrompt">
+        <settingConfig type="numeric" min="5" max="60" errorMessage="@Strings.SettingUpliftSpeedError" />
+    </setting>
+    <setting propertyKey="@Properties.upliftHoldTime" title="@Strings.SettingHoldTimeTitle" prompt="@Strings.SettingHoldTimePrompt">
+        <settingConfig type="numeric" min="5" max="120" errorMessage="@Strings.SettingHoldTimeError" />
+    </setting>
+    <setting propertyKey="@Properties.resumeSpeed" title="@Strings.SettingResumeSpeedTitle" prompt="@Strings.SettingResumeSpeedPrompt">
+        <settingConfig type="numeric" min="2" max="30" errorMessage="@Strings.SettingResumeSpeedError" />
+    </setting>
+    <setting propertyKey="@Properties.runAlerts" title="@Strings.SettingRunAlertsTitle" prompt="@Strings.SettingRunAlertsPrompt">
+        <settingConfig type="boolean" />
+    </setting>
+</settings>
