@@ -4,7 +4,7 @@ import Toybox.Test;
 (:test)
 function beginStartsTheSession(logger as Logger) as Boolean {
     var session = new FakeActivitySession();
-    var controller = new RecordingController(session);
+    var controller = ControllerTrace.newController(session);
 
     controller.begin();
 
@@ -16,7 +16,7 @@ function beginStartsTheSession(logger as Logger) as Boolean {
 (:test)
 function saveStopsTheTimerThenSaves(logger as Logger) as Boolean {
     var session = new FakeActivitySession();
-    var controller = new RecordingController(session);
+    var controller = ControllerTrace.newController(session);
     controller.begin();
 
     controller.save();
@@ -29,12 +29,115 @@ function saveStopsTheTimerThenSaves(logger as Logger) as Boolean {
 (:test)
 function discardStopsTheTimerThenDiscards(logger as Logger) as Boolean {
     var session = new FakeActivitySession();
-    var controller = new RecordingController(session);
+    var controller = ControllerTrace.newController(session);
     controller.begin();
 
     controller.discard();
 
     Test.assertEqual(session.callLog(), "[start, stop, discard]");
     Test.assertEqual(controller.isRecording(), false);
+    return true;
+}
+
+(:test)
+function upliftPausesTheTimer(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+
+    new ControllerTrace(controller).rideThenLift();
+
+    Test.assertEqual(session.callLog(), "[start, stop]");
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    Test.assertEqual(controller.isRecording(), false);
+    return true;
+}
+
+(:test)
+function ridingOffTheLiftResumesTheTimerWithANewLap(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.rideThenLift();
+    trace.rideOff();
+
+    Test.assertEqual(session.callLog(), "[start, stop, start, addLap]");
+    Test.assertEqual(controller.getState(), Detection.STATE_RUN);
+    Test.assertEqual(controller.isRecording(), true);
+    return true;
+}
+
+(:test)
+function laterRunsEachAddOneLap(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.rideThenLift();
+    trace.rideOff();
+    trace.rideThenLift();
+    trace.rideOff();
+
+    Test.assertEqual(session.callLog(), "[start, stop, start, addLap, stop, start, addLap]");
+    return true;
+}
+
+(:test)
+function savingOnUpliftSavesTheStoppedSession(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    new ControllerTrace(controller).rideThenLift();
+
+    controller.save();
+
+    Test.assertEqual(session.callLog(), "[start, stop, save]");
+    return true;
+}
+
+(:test)
+function discardingOnUpliftDiscardsTheStoppedSession(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    new ControllerTrace(controller).rideThenLift();
+
+    controller.discard();
+
+    Test.assertEqual(session.callLog(), "[start, stop, discard]");
+    return true;
+}
+
+(:test)
+function samplesAfterSavingLeaveTheSessionAlone(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    trace.rideThenLift();
+
+    controller.save();
+    trace.rideOff();
+
+    Test.assertEqual(session.callLog(), "[start, stop, save]");
+    return true;
+}
+
+(:test)
+function runEndAndRunStartAreAnnounced(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    var listener = new FakeRecordingListener();
+    controller.setListener(listener);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.rideThenLift();
+    Test.assertEqual(listener.eventLog(), "[runEnded]");
+    trace.rideOff();
+    Test.assertEqual(listener.eventLog(), "[runEnded, runStarted]");
     return true;
 }

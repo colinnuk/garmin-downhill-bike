@@ -26,7 +26,7 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
     private function showScreen(screen as Number, transition as WatchUi.SlideType) as Void {
         _screen = screen;
-        var view = screen == 0 ? new RecordingView() : new HrSensorsView();
+        var view = screen == 0 ? new RecordingView(_controller) : new HrSensorsView();
         WatchUi.switchToView(view, self, transition);
     }
 
