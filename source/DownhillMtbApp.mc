@@ -21,9 +21,9 @@ class DownhillMtbApp extends Application.AppBase {
         _sampleTimer = new Timer.Timer();
     }
 
-    // Default thresholds, plus max HR from the user profile for the HR tie-breaker.
+    // The rider's thresholds, plus max HR from the user profile for the HR tie-breaker.
     private function detectorConfig() as DetectorConfig {
-        var config = new DetectorConfig();
+        var config = DetectorSettings.load();
         config.maxHr = HrZones.maxHr(
             UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_BIKING),
             UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC));
@@ -47,6 +47,12 @@ class DownhillMtbApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
         _sampleTimer.stop();
         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+    }
+
+    // Settings edited in Garmin Connect / Connect IQ while the app runs.
+    function onSettingsChanged() as Void {
+        _controller.setDetectorConfig(detectorConfig());
+        WatchUi.requestUpdate();
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
