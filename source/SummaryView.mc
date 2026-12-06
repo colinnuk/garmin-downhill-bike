@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// Session summary shown after Save: the day's totals, until START or BACK exits.
+// Session summary shown after Save: the day's totals.
 class SummaryView extends WatchUi.View {
 
     private var _stats as SessionStats;
@@ -24,14 +24,24 @@ class SummaryView extends WatchUi.View {
     }
 }
 
+// START opens Runs / Exit (Runs only once a run has finished); BACK exits.
 class SummaryDelegate extends WatchUi.BehaviorDelegate {
 
-    function initialize() {
+    private var _finishedRuns as Array<RunStats>;
+
+    function initialize(finishedRuns as Array<RunStats>) {
         BehaviorDelegate.initialize();
+        _finishedRuns = finishedRuns;
     }
 
     function onSelect() as Boolean {
-        System.exit();
+        var menu = new WatchUi.Menu2({:title => Rez.Strings.SummaryTitle});
+        if (_finishedRuns.size() > 0) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.Runs, null, :runs, null));
+        }
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.Exit, null, :exit, null));
+        WatchUi.pushView(menu, new SummaryMenuDelegate(_finishedRuns), WatchUi.SLIDE_UP);
+        return true;
     }
 
     function onBack() as Boolean {

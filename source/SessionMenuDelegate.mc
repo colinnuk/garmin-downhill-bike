@@ -18,7 +18,10 @@ class SessionMenuDelegate extends WatchUi.Menu2InputDelegate {
             WatchUi.popView(WatchUi.SLIDE_DOWN);
         } else if (id == :save) {
             _controller.save();
-            WatchUi.switchToView(new SummaryView(_controller.getSessionStats()), new SummaryDelegate(), WatchUi.SLIDE_UP);
+            WatchUi.switchToView(
+                new SummaryView(_controller.getSessionStats()),
+                new SummaryDelegate(_controller.getFinishedRuns()),
+                WatchUi.SLIDE_UP);
         } else if (id == :discard) {
             WatchUi.pushView(
                 new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.DiscardConfirm) as String),
