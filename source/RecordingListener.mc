@@ -7,7 +7,8 @@ class RecordingListener {
     function initialize() {
     }
 
-    function onRunEnded() as Void {
+    // The finished run's stats, with the uplift hold window already rolled back.
+    function onRunEnded(run as RunStats) as Void {
     }
 
     function onRunStarted() as Void {

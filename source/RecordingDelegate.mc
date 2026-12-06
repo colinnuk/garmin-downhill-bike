@@ -3,7 +3,8 @@ import Toybox.WatchUi;
 
 class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
-    private const SCREEN_COUNT = 2;
+    // Current Run, Session, HR & Sensors.
+    private const SCREEN_COUNT = 3;
 
     private var _controller as RecordingController;
     private var _screen as Number = 0;
@@ -26,7 +27,14 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
     private function showScreen(screen as Number, transition as WatchUi.SlideType) as Void {
         _screen = screen;
-        var view = screen == 0 ? new RecordingView(_controller) : new HrSensorsView();
+        var view;
+        if (screen == 0) {
+            view = new CurrentRunView(_controller);
+        } else if (screen == 1) {
+            view = new SessionView(_controller);
+        } else {
+            view = new HrSensorsView();
+        }
         WatchUi.switchToView(view, self, transition);
     }
 

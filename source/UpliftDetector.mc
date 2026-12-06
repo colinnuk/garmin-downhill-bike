@@ -37,6 +37,9 @@ class UpliftDetector {
     private const LEVEL_TOLERANCE_MPH = 200.0;
     // Below this speed (m/s) the rider is stationary, which never changes state.
     private const STATIONARY_SPEED_MPS = 0.5;
+    // Altitude has to rise this far above its low point before it is treated as a new
+    // high point, so altimeter noise doesn't count as vertical drop.
+    private const DROP_DEADBAND_M = 1.0;
 
     private var _config as DetectorConfig;
     private var _state as Detection.State = Detection.STATE_RUN;
@@ -46,6 +49,23 @@ class UpliftDetector {
     private var _altitudes as Array<Float> = [] as Array<Float>;
     private var _speedTimesMs as Array<Number> = [] as Array<Number>;
     private var _speeds as Array<Float> = [] as Array<Float>;
+
+    private var _run as RunStats = new RunStats(1);
+    // Totals of the finished runs; the run in progress is added on read.
+    private var _finished as SessionStats = new SessionStats();
+    // Descent is measured down from here.
+    private var _dropRefM as Float? = null;
+    // When the run's altitude last made a new low: where a climb began.
+    private var _lowPointMs as Number? = null;
+    private var _lastSampleMs as Number? = null;
+
+    // Run duration and max speed as they stood before each recent sample, for the rollback.
+    private var _snapTimesMs as Array<Number> = [] as Array<Number>;
+    private var _snapDurationsMs as Array<Number> = [] as Array<Number>;
+    private var _snapMaxSpeeds as Array<Float> = [] as Array<Float>;
+    // What the run reverts to if the uplift condition holding now is confirmed.
+    private var _rollbackDurationMs as Number = 0;
+    private var _rollbackMaxSpeedMps as Float = 0.0;
 
     function initialize(config as DetectorConfig) {
         _config = config;
@@ -62,6 +82,10 @@ class UpliftDetector {
 
     // Any argument but the timestamp may be null when that reading is unavailable.
     function addSample(timestampMs as Number, altitudeM as Float?, speedMps as Float?, hr as Number?) as Detection.Transition {
+        if (_state == Detection.STATE_RUN) {
+            accrueRun(timestampMs, altitudeM, speedMps);
+        }
+        _lastSampleMs = timestampMs;
         if (altitudeM != null) {
             _altTimesMs.add(timestampMs);
             _altitudes.add(altitudeM);
@@ -82,10 +106,12 @@ class UpliftDetector {
             }
             if (_holdStartMs == null) {
                 _holdStartMs = timestampMs;
+                markRollback(timestampMs);
             }
             if (timestampMs - (_holdStartMs as Number) >= _config.holdTimeS * 1000) {
                 _state = Detection.STATE_UPLIFT;
                 _holdStartMs = null;
+                endRun();
                 return Detection.TRANSITION_RUN_ENDED;
             }
             return Detection.TRANSITION_NONE;
@@ -93,9 +119,91 @@ class UpliftDetector {
 
         if (isRidingOff(climbRate, speed)) {
             _state = Detection.STATE_RUN;
+            startRun();
             return Detection.TRANSITION_RUN_STARTED;
         }
         return Detection.TRANSITION_NONE;
+    }
+
+    // The run in progress while riding; the last finished run while on uplift.
+    function getRunStats() as RunStats {
+        return _run;
+    }
+
+    function getSessionStats() as SessionStats {
+        var stats = new SessionStats();
+        stats.runCount = _finished.runCount;
+        stats.totalDescentM = _finished.totalDescentM;
+        stats.maxSpeedMps = _finished.maxSpeedMps;
+        stats.rideTimeMs = _finished.rideTimeMs;
+        if (_state == Detection.STATE_RUN) {
+            addRun(stats, _run);
+        }
+        return stats;
+    }
+
+    private function accrueRun(timestampMs as Number, altitudeM as Float?, speedMps as Float?) as Void {
+        _snapTimesMs.add(timestampMs);
+        _snapDurationsMs.add(_run.durationMs);
+        _snapMaxSpeeds.add(_run.maxSpeedMps);
+
+        if (_lastSampleMs != null) {
+            _run.durationMs += timestampMs - (_lastSampleMs as Number);
+        }
+        if (speedMps != null && speedMps > _run.maxSpeedMps) {
+            _run.maxSpeedMps = speedMps;
+        }
+        if (altitudeM != null) {
+            if (_dropRefM == null) {
+                _dropRefM = altitudeM;
+            } else if (altitudeM < _dropRefM) {
+                _run.verticalDropM += _dropRefM - altitudeM;
+                _dropRefM = altitudeM;
+                _lowPointMs = timestampMs;
+            } else if (altitudeM > _dropRefM + DROP_DEADBAND_M) {
+                _dropRefM = altitudeM - DROP_DEADBAND_M;
+            }
+        }
+    }
+
+    // The uplift condition lags the start of a climb by a few seconds, so the rollback
+    // reaches back to where the climb began (the last low point), but no further than
+    // one smoothing window. Only climbing happened since, so vertical drop is kept.
+    private function markRollback(holdStartMs as Number) as Void {
+        var fromMs = holdStartMs - WINDOW_MS;
+        if (_lowPointMs != null && (_lowPointMs as Number) > fromMs) {
+            fromMs = _lowPointMs as Number;
+        }
+        var i = 0;
+        while (i < _snapTimesMs.size() - 1 && _snapTimesMs[i] < fromMs) {
+            i++;
+        }
+        _rollbackDurationMs = _snapDurationsMs[i];
+        _rollbackMaxSpeedMps = _snapMaxSpeeds[i];
+    }
+
+    private function endRun() as Void {
+        _run.durationMs = _rollbackDurationMs;
+        _run.maxSpeedMps = _rollbackMaxSpeedMps;
+        addRun(_finished, _run);
+    }
+
+    private function startRun() as Void {
+        _run = new RunStats(_finished.runCount + 1);
+        _dropRefM = null;
+        _lowPointMs = null;
+        _snapTimesMs = [] as Array<Number>;
+        _snapDurationsMs = [] as Array<Number>;
+        _snapMaxSpeeds = [] as Array<Float>;
+    }
+
+    private function addRun(totals as SessionStats, run as RunStats) as Void {
+        totals.runCount += 1;
+        totals.totalDescentM += run.verticalDropM;
+        totals.rideTimeMs += run.durationMs;
+        if (run.maxSpeedMps > totals.maxSpeedMps) {
+            totals.maxSpeedMps = run.maxSpeedMps;
+        }
     }
 
     // Uplift condition: altitude rising AND (climbing fast OR moving fast).
@@ -175,6 +283,15 @@ class UpliftDetector {
         if (drop > 0) {
             _speedTimesMs = _speedTimesMs.slice(drop, null);
             _speeds = _speeds.slice(drop, null);
+        }
+        drop = 0;
+        while (drop < _snapTimesMs.size() && _snapTimesMs[drop] < oldest) {
+            drop++;
+        }
+        if (drop > 0) {
+            _snapTimesMs = _snapTimesMs.slice(drop, null);
+            _snapDurationsMs = _snapDurationsMs.slice(drop, null);
+            _snapMaxSpeeds = _snapMaxSpeeds.slice(drop, null);
         }
     }
 }

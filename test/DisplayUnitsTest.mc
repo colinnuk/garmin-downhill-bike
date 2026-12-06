@@ -48,3 +48,18 @@ function timerShowsMinutesAndSecondsThenHours(logger as Logger) as Boolean {
     Test.assertEqual(DisplayUnits.durationText(3723000), "1:02:03");
     return true;
 }
+
+(:test)
+function elevationIsMetresForMetricWatches(logger as Logger) as Boolean {
+    Test.assertEqual(DisplayUnits.elevationText(412.6, System.UNIT_METRIC), "413");
+    Test.assertEqual(DisplayUnits.elevationLabel(System.UNIT_METRIC), "m");
+    return true;
+}
+
+(:test)
+function elevationIsFeetForStatuteWatches(logger as Logger) as Boolean {
+    // 412.6 m = 1,353.7 ft
+    Test.assertEqual(DisplayUnits.elevationText(412.6, System.UNIT_STATUTE), "1354");
+    Test.assertEqual(DisplayUnits.elevationLabel(System.UNIT_STATUTE), "ft");
+    return true;
+}

@@ -33,7 +33,7 @@ class RecordingController {
         var transition = _detector.addSample(timestampMs, altitudeM, speedMps, hr);
         if (transition == Detection.TRANSITION_RUN_ENDED) {
             _session.stop();
-            _listener.onRunEnded();
+            _listener.onRunEnded(_detector.getRunStats());
         } else if (transition == Detection.TRANSITION_RUN_STARTED) {
             // Each run after the first is a new lap; the first run is the session's opening lap.
             _session.start();
@@ -44,6 +44,15 @@ class RecordingController {
 
     function getState() as Detection.State {
         return _detector.getState();
+    }
+
+    // The run in progress while riding; the last finished run while on uplift.
+    function getRunStats() as RunStats {
+        return _detector.getRunStats();
+    }
+
+    function getSessionStats() as SessionStats {
+        return _detector.getSessionStats();
     }
 
     // ActivityRecording only saves a stopped session.
