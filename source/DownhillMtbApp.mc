@@ -16,7 +16,7 @@ class DownhillMtbApp extends Application.AppBase {
     function initialize() {
         AppBase.initialize();
         _gpsView = new GpsWaitView();
-        _controller = new RecordingController(new GarminActivitySession(), new UpliftDetector(new DetectorConfig()));
+        _controller = new RecordingController(new GarminActivitySession(), new UpliftDetector(DetectorSettings.load()));
         _sampleTimer = new Timer.Timer();
     }
 
@@ -37,6 +37,12 @@ class DownhillMtbApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
         _sampleTimer.stop();
         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+    }
+
+    // Settings edited in Garmin Connect / Connect IQ while the app runs.
+    function onSettingsChanged() as Void {
+        _controller.setDetectorConfig(DetectorSettings.load());
+        WatchUi.requestUpdate();
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
