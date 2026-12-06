@@ -1,0 +1,33 @@
+import Toybox.Lang;
+import Toybox.System;
+
+// Formats readings for the data screens in the watch's own units.
+module DisplayUnits {
+
+    const KMH_PER_MPS = 3.6;
+    const MPH_PER_MPS = 2.236936;
+
+    function speedText(speedMps as Float?, units as System.UnitsSystem) as String {
+        if (speedMps == null) {
+            return "--";
+        }
+        var factor = units == System.UNIT_STATUTE ? MPH_PER_MPS : KMH_PER_MPS;
+        return (speedMps * factor).format("%.1f");
+    }
+
+    function speedLabel(units as System.UnitsSystem) as String {
+        return units == System.UNIT_STATUTE ? "mph" : "km/h";
+    }
+
+    // m:ss under an hour, h:mm:ss from then on.
+    function durationText(ms as Number) as String {
+        var totalSeconds = ms / 1000;
+        var hours = totalSeconds / 3600;
+        var minutes = (totalSeconds % 3600) / 60;
+        var seconds = totalSeconds % 60;
+        if (hours > 0) {
+            return Lang.format("$1$:$2$:$3$", [hours, minutes.format("%02d"), seconds.format("%02d")]);
+        }
+        return Lang.format("$1$:$2$", [minutes, seconds.format("%02d")]);
+    }
+}
