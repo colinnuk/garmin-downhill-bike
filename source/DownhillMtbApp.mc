@@ -14,6 +14,9 @@ class DownhillMtbApp extends Application.AppBase {
     private var _controller as RecordingController;
     private var _alerts as RunAlerts;
     private var _sampleTimer as Timer.Timer;
+    // Sample timestamps: milliseconds since the first tick.
+    private var _lastTimerMs as Number? = null;
+    private var _elapsedMs as Number = 0;
 
     function initialize() {
         AppBase.initialize();
@@ -65,8 +68,16 @@ class DownhillMtbApp extends Application.AppBase {
 
     // Activity info stays live while the session timer is stopped.
     function onSampleTick() as Void {
+        // System.getTimer() wraps after ~25 days of uptime, so the detector is fed time
+        // built up from tick-to-tick differences, which stay correct across the wrap.
+        var nowMs = System.getTimer();
+        var lastMs = _lastTimerMs;
+        if (lastMs != null) {
+            _elapsedMs += nowMs - lastMs;
+        }
+        _lastTimerMs = nowMs;
         var info = Activity.getActivityInfo() as Activity.Info;
-        _controller.addSample(System.getTimer(), info.altitude, info.currentSpeed, info.currentHeartRate);
+        _controller.addSample(_elapsedMs, info.altitude, info.currentSpeed, info.currentHeartRate);
     }
 
     function onPosition(info as Position.Info) as Void {

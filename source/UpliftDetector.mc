@@ -36,7 +36,7 @@ class UpliftDetector {
     // A climb rate needs at least this much altitude history to be trusted.
     private const MIN_SPAN_MS = 4000;
     // Climb rates within this band (m/h) count as level: neither rising nor descending.
-    private const LEVEL_TOLERANCE_MPH = 200.0;
+    private const LEVEL_TOLERANCE_METRES_PER_HOUR = 200.0;
     // Below this speed (m/s) the rider is stationary, which never changes state.
     private const STATIONARY_SPEED_MPS = 0.5;
     // HR breaks the tie only when the strongest uplift signal is within this fraction of its threshold.
@@ -236,7 +236,7 @@ class UpliftDetector {
     // Uplift condition: altitude rising AND (climbing fast OR moving fast).
     // Near the thresholds, HR breaks the tie: a hard-working rider is climbing under their own power.
     private function isUpliftCondition(climbRate as Float?, speed as Float?, hr as Float?) as Boolean {
-        if (climbRate == null || climbRate <= LEVEL_TOLERANCE_MPH) {
+        if (climbRate == null || climbRate <= LEVEL_TOLERANCE_METRES_PER_HOUR) {
             return false;
         }
         // The strongest signal, as a fraction of its threshold.
@@ -260,10 +260,10 @@ class UpliftDetector {
         if (climbRate == null) {
             return false;
         }
-        if (climbRate < -LEVEL_TOLERANCE_MPH) {
+        if (climbRate < -LEVEL_TOLERANCE_METRES_PER_HOUR) {
             return speed == null || speed >= STATIONARY_SPEED_MPS;
         }
-        return climbRate <= LEVEL_TOLERANCE_MPH && speed != null && speed * 3.6 >= _config.resumeSpeedKmh;
+        return climbRate <= LEVEL_TOLERANCE_METRES_PER_HOUR && speed != null && speed * 3.6 >= _config.resumeSpeedKmh;
     }
 
     // Least-squares slope of altitude over the window, which also smooths altimeter noise.

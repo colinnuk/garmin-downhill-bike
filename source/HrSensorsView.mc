@@ -33,7 +33,11 @@ class HrSensorsView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        // Cycling zones, else the default zones (as for max HR).
         _zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_BIKING);
+        if (_zones == null || _zones.size() == 0) {
+            _zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+        }
         _refresh.start(method(:onRefresh), 1000, true);
     }
 
