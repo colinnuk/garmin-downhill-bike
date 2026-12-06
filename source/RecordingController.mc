@@ -53,6 +53,11 @@ class RecordingController {
         }
     }
 
+    // Settings changed: new thresholds apply from the next sample, keeping state and stats.
+    function setDetectorConfig(config as DetectorConfig) as Void {
+        _detector.setConfig(config);
+    }
+
     function getState() as Detection.State {
         return _detector.getState();
     }

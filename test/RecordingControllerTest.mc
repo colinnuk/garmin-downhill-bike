@@ -192,3 +192,41 @@ function runEndAndRunStartAreAnnounced(logger as Logger) as Boolean {
     Test.assertEqual(listener.eventLog(), "[runEnded, runStarted]");
     return true;
 }
+
+(:test)
+function settingsChangeOnUpliftKeepsTheStateAndTheSession(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    trace.rideThenLift();
+
+    var config = new DetectorConfig();
+    config.holdTimeS = 30.0;
+    controller.setDetectorConfig(config);
+
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(session.callLog(), "[start, stop]");
+    return true;
+}
+
+(:test)
+function settingsChangeWhileRidingAppliesToTheNextLift(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    trace.segment(60, -1500, 25);
+
+    var config = new DetectorConfig();
+    config.holdTimeS = 90.0;
+    controller.setDetectorConfig(config);
+
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(controller.getState(), Detection.STATE_RUN);
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    Test.assertEqual(session.callLog(), "[start, stop]");
+    return true;
+}
