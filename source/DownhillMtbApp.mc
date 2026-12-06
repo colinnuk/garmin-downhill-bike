@@ -12,12 +12,15 @@ class DownhillMtbApp extends Application.AppBase {
 
     private var _gpsView as GpsWaitView;
     private var _controller as RecordingController;
+    private var _alerts as RunAlerts;
     private var _sampleTimer as Timer.Timer;
 
     function initialize() {
         AppBase.initialize();
         _gpsView = new GpsWaitView();
         _controller = new RecordingController(new GarminActivitySession(), new UpliftDetector(detectorConfig()));
+        _alerts = new RunAlerts(new WatchAlertOutput(), RunAlerts.loadSetting());
+        _controller.setListener(_alerts);
         _sampleTimer = new Timer.Timer();
     }
 
@@ -52,6 +55,7 @@ class DownhillMtbApp extends Application.AppBase {
     // Settings edited in Garmin Connect / Connect IQ while the app runs.
     function onSettingsChanged() as Void {
         _controller.setDetectorConfig(detectorConfig());
+        _alerts.setEnabled(RunAlerts.loadSetting());
         WatchUi.requestUpdate();
     }
 

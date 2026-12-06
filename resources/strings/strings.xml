@@ -8,6 +8,8 @@
     <string id="StateRun">RUN</string>
     <string id="StateUplift">UPLIFT</string>
 
+    <!-- $1$ is the run number. -->
+    <string id="RunEndTitle">RUN $1$</string>
     <string id="SessionTitle">SESSION</string>
     <string id="SummaryTitle">SUMMARY</string>
 
@@ -28,4 +30,6 @@
     <string id="SettingResumeSpeedTitle">Resume speed (km/h)</string>
     <string id="SettingResumeSpeedPrompt">Riding off a lift at this speed starts a new run. Default 6.</string>
     <string id="SettingResumeSpeedError">Enter 2 to 30 km/h.</string>
+    <string id="SettingRunAlertsTitle">Run alerts</string>
+    <string id="SettingRunAlertsPrompt">Vibrate and show the run's stats when a run ends, and vibrate when one starts.</string>
 </strings>

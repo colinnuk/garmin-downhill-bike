@@ -4,4 +4,6 @@
     <property id="upliftSpeed" type="number">15</property>
     <property id="upliftHoldTime" type="number">15</property>
     <property id="resumeSpeed" type="number">6</property>
+    <!-- Vibration and popup at run end, vibration at run start. -->
+    <property id="runAlerts" type="boolean">true</property>
 </properties>
