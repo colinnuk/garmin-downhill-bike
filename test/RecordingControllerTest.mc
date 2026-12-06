@@ -252,6 +252,24 @@ function runEndCarriesTheFinishedRunsStats(logger as Logger) as Boolean {
 }
 
 (:test)
+function finishedRunsArePassedThrough(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    Test.assertEqual(controller.getFinishedRuns().size(), 0);
+
+    // 60 s at 25 km/h is ~417 m.
+    trace.rideThenLift();
+
+    var runs = controller.getFinishedRuns();
+    Test.assertEqual(runs.size(), 1);
+    Test.assertEqual(runs[0].number, 1);
+    DetectorTrace.assertNear(runs[0].distanceM, 417.0, 30.0, "run distance");
+    return true;
+}
+
+(:test)
 function sessionStatsCoverEveryRun(logger as Logger) as Boolean {
     var session = new FakeActivitySession();
     var controller = ControllerTrace.newController(session);

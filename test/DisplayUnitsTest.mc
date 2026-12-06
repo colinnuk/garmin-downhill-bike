@@ -24,6 +24,26 @@ function speedIsBlankWithoutAReading(logger as Logger) as Boolean {
 }
 
 (:test)
+function distanceIsKilometresForMetricWatches(logger as Logger) as Boolean {
+    Test.assertEqual(DisplayUnits.distanceText(1240.0, System.UNIT_METRIC), "1.24");
+    Test.assertEqual(DisplayUnits.distanceText(1236.0, System.UNIT_METRIC), "1.24");
+    Test.assertEqual(DisplayUnits.distanceText(0.0, System.UNIT_METRIC), "0.00");
+    Test.assertEqual(DisplayUnits.distanceLabel(System.UNIT_METRIC), "km");
+    return true;
+}
+
+(:test)
+function distanceIsMilesForStatuteWatches(logger as Logger) as Boolean {
+    // 1,240 m = 0.7705 mi
+    Test.assertEqual(DisplayUnits.distanceText(1240.0, System.UNIT_STATUTE), "0.77");
+    // 1,600 m = 0.9942 mi
+    Test.assertEqual(DisplayUnits.distanceText(1600.0, System.UNIT_STATUTE), "0.99");
+    Test.assertEqual(DisplayUnits.distanceText(0.0, System.UNIT_STATUTE), "0.00");
+    Test.assertEqual(DisplayUnits.distanceLabel(System.UNIT_STATUTE), "mi");
+    return true;
+}
+
+(:test)
 function sensorReadingIsBlankWithoutASensor(logger as Logger) as Boolean {
     Test.assertEqual(DisplayUnits.readingText(null), "--");
     Test.assertEqual(DisplayUnits.readingText(0), "0");

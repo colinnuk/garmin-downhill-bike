@@ -13,6 +13,9 @@ class DetectorTrace {
     private var _intervalMs as Number = 1000;
     private var _jitterM as Float = 0.0;
     private var _hr as Number? = null;
+    // Cumulative distance, built up from each segment's speed like an activity's elapsed distance.
+    private var _distanceM as Float = 0.0;
+    private var _hasDistance as Boolean = true;
     private var _sampleCount as Number = 0;
     private var _transitions as Array<Detection.Transition> = [] as Array<Detection.Transition>;
     private var _transitionTimesMs as Array<Number> = [] as Array<Number>;
@@ -43,6 +46,12 @@ class DetectorTrace {
         _hr = hr;
     }
 
+    // Whether following samples carry the cumulative distance; without it they send null,
+    // as before the first GPS fix. Distance still builds up either way.
+    function setDistanceAvailable(available as Boolean) as Void {
+        _hasDistance = available;
+    }
+
     // Holds a steady climb rate (negative = descending) and speed for the given time.
     function segment(seconds as Number, climbRateMetresPerHour as Number, speedKmh as Number) as Void {
         var steps = seconds * 1000 / _intervalMs;
@@ -50,6 +59,11 @@ class DetectorTrace {
             _altitudeM += climbRateMetresPerHour.toFloat() * _intervalMs / 3600000.0;
             feed(_altitudeM, speedKmh.toFloat() / 3.6);
         }
+    }
+
+    // The finished runs, oldest first.
+    function finishedRuns() as Array<RunStats> {
+        return detector.getFinishedRuns();
     }
 
     // Like segment, but some samples arrive without altitude or speed.
@@ -121,7 +135,10 @@ class DetectorTrace {
             altitude += (_sampleCount % 2 == 0) ? _jitterM : -_jitterM;
         }
         _sampleCount++;
-        record(detector.addSample(_nowMs, altitude, speedMps, _hr));
+        if (speedMps != null) {
+            _distanceM += speedMps * _intervalMs / 1000.0;
+        }
+        record(detector.addSample(_nowMs, altitude, speedMps, _hr, _hasDistance ? _distanceM : null));
     }
 
     private function record(transition as Detection.Transition) as Void {
