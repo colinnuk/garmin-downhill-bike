@@ -8,6 +8,7 @@ class ControllerTrace {
     private var _controller as RecordingController;
     private var _nowMs as Number = 0;
     private var _altitudeM as Float = 1000.0;
+    private var _distanceM as Float = 0.0;
 
     // A controller with the default detection thresholds.
     static function newController(session as FakeActivitySession) as RecordingController {
@@ -23,7 +24,8 @@ class ControllerTrace {
         for (var i = 0; i < seconds; i++) {
             _nowMs += 1000;
             _altitudeM += climbRateMetresPerHour.toFloat() / 3600.0;
-            _controller.addSample(_nowMs, _altitudeM, speedKmh.toFloat() / 3.6, null);
+            _distanceM += speedKmh.toFloat() / 3.6;
+            _controller.addSample(_nowMs, _altitudeM, speedKmh.toFloat() / 3.6, null, _distanceM);
         }
     }
 

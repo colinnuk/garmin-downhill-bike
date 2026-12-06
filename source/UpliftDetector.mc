@@ -69,14 +69,20 @@ class UpliftDetector {
     // When the run's altitude last made a new low: where a climb began.
     private var _lowPointMs as Number? = null;
     private var _lastSampleMs as Number? = null;
+    // The last cumulative distance reading, in any state.
+    private var _lastDistanceM as Float? = null;
+    // Every finished run, oldest first.
+    private var _finishedRuns as Array<RunStats> = [] as Array<RunStats>;
 
-    // Run duration and max speed as they stood before each recent sample, for the rollback.
+    // Run duration, max speed and distance as they stood before each recent sample, for the rollback.
     private var _snapTimesMs as Array<Number> = [] as Array<Number>;
     private var _snapDurationsMs as Array<Number> = [] as Array<Number>;
     private var _snapMaxSpeeds as Array<Float> = [] as Array<Float>;
+    private var _snapDistances as Array<Float> = [] as Array<Float>;
     // What the run reverts to if the uplift condition holding now is confirmed.
     private var _rollbackDurationMs as Number = 0;
     private var _rollbackMaxSpeedMps as Float = 0.0;
+    private var _rollbackDistanceM as Float = 0.0;
 
     function initialize(config as DetectorConfig) {
         _config = config;
@@ -92,11 +98,16 @@ class UpliftDetector {
     }
 
     // Any argument but the timestamp may be null when that reading is unavailable.
-    function addSample(timestampMs as Number, altitudeM as Float?, speedMps as Float?, hr as Number?) as Detection.Transition {
+    // distanceM is the activity's cumulative elapsed distance.
+    function addSample(timestampMs as Number, altitudeM as Float?, speedMps as Float?, hr as Number?,
+            distanceM as Float?) as Detection.Transition {
         if (_state == Detection.STATE_RUN) {
-            accrueRun(timestampMs, altitudeM, speedMps);
+            accrueRun(timestampMs, altitudeM, speedMps, distanceM);
         }
         _lastSampleMs = timestampMs;
+        if (distanceM != null) {
+            _lastDistanceM = distanceM;
+        }
         if (altitudeM != null) {
             _altTimesMs.add(timestampMs);
             _altitudes.add(altitudeM);
@@ -129,6 +140,7 @@ class UpliftDetector {
                 _hasSlowed = false;
                 _run.durationMs = _rollbackDurationMs;
                 _run.maxSpeedMps = _rollbackMaxSpeedMps;
+                _run.distanceM = _rollbackDistanceM;
                 endRun();
                 return Detection.TRANSITION_RUN_ENDED;
             }
@@ -170,6 +182,11 @@ class UpliftDetector {
         return _run;
     }
 
+    // Every finished run, oldest first; never the run in progress.
+    function getFinishedRuns() as Array<RunStats> {
+        return _finishedRuns;
+    }
+
     function getSessionStats() as SessionStats {
         var stats = new SessionStats();
         stats.runCount = _finished.runCount;
@@ -182,13 +199,17 @@ class UpliftDetector {
         return stats;
     }
 
-    private function accrueRun(timestampMs as Number, altitudeM as Float?, speedMps as Float?) as Void {
+    private function accrueRun(timestampMs as Number, altitudeM as Float?, speedMps as Float?, distanceM as Float?) as Void {
         _snapTimesMs.add(timestampMs);
         _snapDurationsMs.add(_run.durationMs);
         _snapMaxSpeeds.add(_run.maxSpeedMps);
+        _snapDistances.add(_run.distanceM);
 
         if (_lastSampleMs != null) {
             _run.durationMs += timestampMs - (_lastSampleMs as Number);
+        }
+        if (distanceM != null && _lastDistanceM != null && distanceM > _lastDistanceM) {
+            _run.distanceM += distanceM - (_lastDistanceM as Float);
         }
         if (speedMps != null && speedMps > _run.maxSpeedMps) {
             _run.maxSpeedMps = speedMps;
@@ -220,10 +241,13 @@ class UpliftDetector {
         }
         _rollbackDurationMs = _snapDurationsMs[i];
         _rollbackMaxSpeedMps = _snapMaxSpeeds[i];
+        _rollbackDistanceM = _snapDistances[i];
     }
 
+    // Both the automatic and the manual ending come through here, once per run.
     private function endRun() as Void {
         addRun(_finished, _run);
+        _finishedRuns.add(_run);
     }
 
     private function startRun() as Void {
@@ -233,6 +257,7 @@ class UpliftDetector {
         _snapTimesMs = [] as Array<Number>;
         _snapDurationsMs = [] as Array<Number>;
         _snapMaxSpeeds = [] as Array<Float>;
+        _snapDistances = [] as Array<Float>;
     }
 
     private function addRun(totals as SessionStats, run as RunStats) as Void {
@@ -356,6 +381,7 @@ class UpliftDetector {
             _snapTimesMs = _snapTimesMs.slice(drop, null);
             _snapDurationsMs = _snapDurationsMs.slice(drop, null);
             _snapMaxSpeeds = _snapMaxSpeeds.slice(drop, null);
+            _snapDistances = _snapDistances.slice(drop, null);
         }
     }
 }
