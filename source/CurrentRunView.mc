@@ -13,6 +13,8 @@ class CurrentRunView extends WatchUi.View {
     private var _refresh as Timer.Timer;
     private var _runText as String;
     private var _upliftText as String;
+    private var _rows as Array<ScreenRows.Row>;
+    private var _slots as Array<ScreenLayout.Slot>?;
 
     function initialize(controller as RecordingController) {
         View.initialize();
@@ -20,6 +22,14 @@ class CurrentRunView extends WatchUi.View {
         _refresh = new Timer.Timer();
         _runText = WatchUi.loadResource(Rez.Strings.StateRun) as String;
         _upliftText = WatchUi.loadResource(Rez.Strings.StateUplift) as String;
+        _rows = [
+            ScreenRows.badge(ScreenRows.LABEL_FONTS, [_runText, _upliftText]),
+            ScreenRows.text(ScreenRows.HERO_FONTS, ["88.8"]),
+            ScreenRows.text(ScreenRows.UNIT_FONTS, ["km/h"]),
+            ScreenRows.divider(),
+            ScreenRows.pair(ScreenRows.VALUE_FONTS, "8:88:88", "8888"),
+            ScreenRows.pair(ScreenRows.LABEL_FONTS, "run time", "drop ft")
+        ] as Array<ScreenRows.Row>;
     }
 
     function onShow() as Void {
@@ -34,45 +44,33 @@ class CurrentRunView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    function onLayout(dc as Dc) as Void {
+        _slots = ScreenRows.fit(dc, _rows);
+    }
+
     function onUpdate(dc as Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
+        if (_slots == null) {
+            onLayout(dc);
+        }
+        var slots = _slots as Array<ScreenLayout.Slot>;
+        var rows = _rows;
         var settings = System.getDeviceSettings();
         var info = Activity.getActivityInfo();
         var speed = info != null ? info.currentSpeed : null;
         var run = _controller.getRunStats();
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-
-        drawStateBadge(dc, cx, h * 15 / 100);
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 37 / 100, Graphics.FONT_NUMBER_MEDIUM,
-            DisplayUnits.speedText(speed, settings.distanceUnits), center);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 53 / 100, Graphics.FONT_TINY, DisplayUnits.speedLabel(settings.distanceUnits), center);
-
-        StatsGrid.drawDividers(dc, h * 62 / 100, h * 90 / 100);
-        StatsGrid.drawField(dc, w * 32 / 100, h * 72 / 100,
-            DisplayUnits.durationText(run.durationMs), "run time");
-        StatsGrid.drawField(dc, w * 68 / 100, h * 72 / 100,
-            DisplayUnits.elevationText(run.verticalDropM, settings.elevationUnits),
-            "drop " + DisplayUnits.elevationLabel(settings.elevationUnits));
-    }
-
-    // Green RUN or orange UPLIFT pill, centred on (cx, cy).
-    private function drawStateBadge(dc as Dc, cx as Number, cy as Number) as Void {
         var uplift = _controller.getState() == Detection.STATE_UPLIFT;
-        var text = uplift ? _upliftText : _runText;
-        var font = Graphics.FONT_XTINY;
-        var h = dc.getFontHeight(font);
-        var w = dc.getTextWidthInPixels(text, font) + h;
-        dc.setColor(uplift ? Graphics.COLOR_ORANGE : Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(cx - w / 2, cy - h / 2, w, h, h / 2);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, font, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        ScreenRows.clear(dc);
+        ScreenRows.drawBadge(dc, rows[0], slots[0], uplift ? _upliftText : _runText,
+            uplift ? Graphics.COLOR_ORANGE : Graphics.COLOR_GREEN);
+        ScreenRows.drawText(dc, rows[1], slots[1], DisplayUnits.speedText(speed, settings.distanceUnits),
+            Graphics.COLOR_WHITE);
+        ScreenRows.drawText(dc, rows[2], slots[2], DisplayUnits.speedLabel(settings.distanceUnits),
+            Graphics.COLOR_LT_GRAY);
+        ScreenRows.drawDivider(dc, slots[3], rows[5], slots[5]);
+        ScreenRows.drawFields(dc, rows[4], slots[4], rows[5], slots[5],
+            [DisplayUnits.durationText(run.durationMs),
+                DisplayUnits.elevationText(run.verticalDropM, settings.elevationUnits)] as Array<String>,
+            ["run time", "drop " + DisplayUnits.elevationLabel(settings.elevationUnits)] as Array<String>);
     }
 }

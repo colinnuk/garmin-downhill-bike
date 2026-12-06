@@ -14,12 +14,26 @@ class RunEndView extends WatchUi.View {
     private var _timeout as Timer.Timer;
     private var _open as Boolean = true;
     private var _titleFormat as String;
+    private var _rows as Array<ScreenRows.Row>;
+    private var _slots as Array<ScreenLayout.Slot>?;
 
     function initialize(run as RunStats) {
         View.initialize();
         _run = run;
         _timeout = new Timer.Timer();
         _titleFormat = WatchUi.loadResource(Rez.Strings.RunEndTitle) as String;
+        _rows = [
+            ScreenRows.text(ScreenRows.TITLE_FONTS, [Lang.format(_titleFormat, [888])]),
+            ScreenRows.text(ScreenRows.VALUE_FONTS, ["8:88:88"]),
+            ScreenRows.text(ScreenRows.LABEL_FONTS, ["run time"]),
+            ScreenRows.divider(),
+            ScreenRows.pair(ScreenRows.VALUE_FONTS, "8888", "888.8"),
+            ScreenRows.pair(ScreenRows.LABEL_FONTS, "drop ft", "max km/h")
+        ] as Array<ScreenRows.Row>;
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _slots = ScreenRows.fit(dc, _rows);
     }
 
     function onShow() as Void {
@@ -54,26 +68,23 @@ class RunEndView extends WatchUi.View {
 
     // Title, run time across the middle, then vertical drop and max speed.
     function onUpdate(dc as Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
+        if (_slots == null) {
+            onLayout(dc);
+        }
+        var slots = _slots as Array<ScreenLayout.Slot>;
+        var rows = _rows;
         var settings = System.getDeviceSettings();
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-
-        dc.setColor(Graphics.COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h * 14 / 100, Graphics.FONT_SMALL, Lang.format(_titleFormat, [_run.number]), center);
-
-        StatsGrid.drawField(dc, w / 2, h * 33 / 100, DisplayUnits.durationText(_run.durationMs), "run time");
-
-        StatsGrid.drawDividers(dc, h * 52 / 100, h * 86 / 100);
-        StatsGrid.drawField(dc, w * 30 / 100, h * 64 / 100,
-            DisplayUnits.elevationText(_run.verticalDropM, settings.elevationUnits),
-            "drop " + DisplayUnits.elevationLabel(settings.elevationUnits));
-        StatsGrid.drawField(dc, w * 70 / 100, h * 64 / 100,
-            DisplayUnits.speedText(_run.maxSpeedMps, settings.distanceUnits),
-            "max " + DisplayUnits.speedLabel(settings.distanceUnits));
+        ScreenRows.clear(dc);
+        ScreenRows.drawText(dc, rows[0], slots[0], Lang.format(_titleFormat, [_run.number]), Graphics.COLOR_ORANGE);
+        ScreenRows.drawText(dc, rows[1], slots[1], DisplayUnits.durationText(_run.durationMs), Graphics.COLOR_WHITE);
+        ScreenRows.drawText(dc, rows[2], slots[2], "run time", Graphics.COLOR_LT_GRAY);
+        ScreenRows.drawDivider(dc, slots[3], rows[5], slots[5]);
+        ScreenRows.drawFields(dc, rows[4], slots[4], rows[5], slots[5],
+            [DisplayUnits.elevationText(_run.verticalDropM, settings.elevationUnits),
+                DisplayUnits.speedText(_run.maxSpeedMps, settings.distanceUnits)] as Array<String>,
+            ["drop " + DisplayUnits.elevationLabel(settings.elevationUnits),
+                "max " + DisplayUnits.speedLabel(settings.distanceUnits)] as Array<String>);
     }
 }
 
