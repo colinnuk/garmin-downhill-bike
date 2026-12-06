@@ -20,6 +20,9 @@
     <string id="Discard">Discard</string>
     <string id="DiscardConfirm">Discard activity?</string>
 
+    <string id="Runs">Runs</string>
+    <string id="Exit">Exit</string>
+
     <string id="SettingClimbRateTitle">Uplift climb rate (m/h)</string>
     <string id="SettingClimbRatePrompt">Climbing faster than this counts as uplift. Default 1500.</string>
     <string id="SettingClimbRateError">Enter 300 to 6000 m/h.</string>
