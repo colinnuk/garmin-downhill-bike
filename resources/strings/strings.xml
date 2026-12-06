@@ -12,6 +12,8 @@
     <string id="RunEndTitle">RUN $1$</string>
     <string id="SessionTitle">SESSION</string>
     <string id="SummaryTitle">SUMMARY</string>
+    <string id="RunsTitle">Runs</string>
+    <string id="NoRunsYet">No runs yet</string>
 
     <string id="Resume">Resume</string>
     <string id="Save">Save</string>

@@ -118,3 +118,45 @@ function aScreenTooSmallForAnythingFallsBackToTheSmallestSizes(logger as Logger)
     Test.assertEqual(slots[5].size, 1);
     return true;
 }
+
+// A Runs-style stack: title and divider, then copies of one run row sized to
+// "#88  88:88  88.88 mi", fitted with as many run rows as the screen takes.
+function assertMostRunRowsFit(width as Number, header as Array<Array<Array<Number>>>,
+        runRow as Array<Array<Number>>) as Void {
+    var count = ScreenLayout.mostRows(width, width, System.SCREEN_SHAPE_ROUND, header, runRow, null);
+    Test.assertMessage(count >= 1, "no run row fits on " + width + " px");
+    var rows = [] as Array<Array<Array<Number>>>;
+    rows.addAll(header);
+    for (var i = 0; i < count; i++) {
+        rows.add(runRow);
+    }
+    assertFits(width, width, System.SCREEN_SHAPE_ROUND, rows,
+        ScreenLayout.fit(width, width, System.SCREEN_SHAPE_ROUND, rows, null));
+    rows.add(runRow);
+    Test.assertMessage(ScreenLayout.tryFit(width, width, System.SCREEN_SHAPE_ROUND, rows, null) == null,
+        "one more run row should not fit on " + width + " px");
+}
+
+(:test)
+function runRowsFitASmallRoundScreen(logger as Logger) as Boolean {
+    assertMostRunRowsFit(176,
+        [[[22, 60], [19, 50], [16, 40]], [[5, 0]]] as Array<Array<Array<Number>>>,
+        [[19, 150], [16, 130]] as Array<Array<Number>>);
+    return true;
+}
+
+(:test)
+function runRowsFitAFenix7Screen(logger as Logger) as Boolean {
+    assertMostRunRowsFit(260,
+        [[[30, 80], [26, 60], [22, 50]], [[7, 0]]] as Array<Array<Array<Number>>>,
+        [[26, 190], [22, 160]] as Array<Array<Number>>);
+    return true;
+}
+
+(:test)
+function runRowsFitALargeAmoledScreen(logger as Logger) as Boolean {
+    assertMostRunRowsFit(454,
+        [[[48, 130], [40, 110], [34, 90]], [[12, 0]]] as Array<Array<Array<Number>>>,
+        [[40, 330], [34, 290]] as Array<Array<Number>>);
+    return true;
+}
