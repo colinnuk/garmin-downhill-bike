@@ -132,6 +132,9 @@ function standingAtTheTopStaysUpliftUntilRidingOff(logger as Logger) as Boolean 
 function ridingOffTheTopOfALiftStartsARunWithinSeconds(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.segment(300, 2500, 10);
+    // Rolling off the chair slowly rather than stopping.
+    trace.segment(15, 0, 3);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
     var rideOffS = trace.nowS();
     trace.segment(30, -3000, 20);
     Test.assertEqual(trace.state(), Detection.STATE_RUN);
@@ -154,6 +157,36 @@ function ridingOffOnTheFlatStartsARun(logger as Logger) as Boolean {
 }
 
 (:test)
+function shuttleOnALevelOrDownhillRoadStaysUpliftUntilItStops(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(300, 2500, 30);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    trace.segment(60, 0, 40);
+    trace.segment(60, -1500, 40);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    Test.assertEqual(trace.transitionCount(), 1);
+
+    trace.segment(20, 0, 0);
+    trace.segment(30, -3000, 25);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    Test.assertEqual(trace.transitionCount(), 2);
+    return true;
+}
+
+(:test)
+function slowingBeforeTheLiftClimbsAgainDoesNotCount(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(300, 2500, 30);
+    // A van waiting at a level junction partway up, then climbing on.
+    trace.segment(20, 0, 0);
+    trace.segment(120, 2500, 30);
+    trace.segment(60, 0, 40);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    Test.assertEqual(trace.transitionCount(), 1);
+    return true;
+}
+
+(:test)
 function walkingAtTheTopStaysUplift(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.setJitterM(0.3);
@@ -167,6 +200,7 @@ function walkingAtTheTopStaysUplift(logger as Logger) as Boolean {
 function holdTimeChangeTakesEffectOnTheNextDetection(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.segment(300, 2500, 10);
+    trace.segment(20, 0, 0);
     trace.segment(60, -3000, 25);
     Test.assertEqual(trace.transitionCount(), 2);
 
@@ -249,11 +283,16 @@ function toggledToRunOnALiftReturnsToUpliftAfterTheHoldTime(logger as Logger) as
 }
 
 (:test)
-function toggledToUpliftWhileRidingReturnsToRun(logger as Logger) as Boolean {
+function toggledToUpliftWhileRidingStaysUpliftUntilTheRiderStops(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.segment(60, -3000, 25);
     trace.toggle();
 
+    trace.segment(30, -3000, 25);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    Test.assertEqual(trace.transitionCount(), 1);
+
+    trace.segment(20, 0, 0);
     trace.segment(10, -3000, 25);
     Test.assertEqual(trace.state(), Detection.STATE_RUN);
     Test.assertEqual(trace.transitionCount(), 2);
@@ -284,6 +323,7 @@ function missingAltitudeAndSpeedSamplesAreTolerated(logger as Logger) as Boolean
     Test.assertEqual(trace.transitionCount(), 0);
     trace.segmentWithGaps(60, 2500, 10);
     Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    trace.segmentWithGaps(20, 0, 0);
     trace.segmentWithGaps(30, -3000, 25);
     Test.assertEqual(trace.state(), Detection.STATE_RUN);
     Test.assertEqual(trace.transitionCount(), 2);

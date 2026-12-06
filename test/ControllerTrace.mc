@@ -33,8 +33,9 @@ class ControllerTrace {
         segment(60, 1800, 9);
     }
 
-    // Riding off the top of the lift.
+    // Getting off at the top of the lift, then riding off.
     function rideOff() as Void {
+        segment(20, 0, 0);
         segment(30, -1500, 25);
     }
 }

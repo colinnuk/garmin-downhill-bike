@@ -26,10 +26,12 @@ function runCountIncrementsPerRun(logger as Logger) as Boolean {
     trace.segment(120, 2500, 10);
     Test.assertEqual(trace.detector.getSessionStats().runCount, 1);
     Test.assertEqual(trace.detector.getRunStats().number, 1);
+    trace.segment(20, 0, 0);
     trace.segment(60, -3000, 25);
     Test.assertEqual(trace.detector.getSessionStats().runCount, 2);
     Test.assertEqual(trace.detector.getRunStats().number, 2);
     trace.segment(120, 2500, 10);
+    trace.segment(20, 0, 0);
     trace.segment(60, -3000, 25);
     Test.assertEqual(trace.detector.getSessionStats().runCount, 3);
     Test.assertEqual(trace.detector.getRunStats().number, 3);
@@ -51,6 +53,7 @@ function rideTimeAccruesWhileStoppedMidRunAndExcludesUplift(logger as Logger) as
     DetectorTrace.assertNear(trace.detector.getRunStats().durationMs.toFloat(), 240000.0, 4000.0, "finished run's duration");
     DetectorTrace.assertNear(trace.detector.getSessionStats().rideTimeMs.toFloat(), 240000.0, 4000.0, "ride time on the lift");
 
+    trace.segment(20, 0, 0);
     trace.segment(60, -3000, 25);
     Test.assertEqual(trace.state(), Detection.STATE_RUN);
     DetectorTrace.assertNear(trace.detector.getSessionStats().rideTimeMs.toFloat(), 297000.0, 7000.0, "ride time after the second run");
@@ -76,6 +79,7 @@ function sessionMaxSpeedIsTheFastestRun(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.segment(60, -3000, 45);
     trace.segment(120, 2500, 10);
+    trace.segment(20, 0, 0);
     trace.segment(60, -3000, 30);
     DetectorTrace.assertNear(trace.detector.getRunStats().maxSpeedMps, 30.0 / 3.6, 0.01, "second run's max speed");
     DetectorTrace.assertNear(trace.detector.getSessionStats().maxSpeedMps, 45.0 / 3.6, 0.01, "session max speed");

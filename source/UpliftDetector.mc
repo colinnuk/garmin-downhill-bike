@@ -50,6 +50,9 @@ class UpliftDetector {
     private var _config as DetectorConfig;
     private var _state as Detection.State = Detection.STATE_RUN;
     private var _holdStartMs as Number? = null;
+    // On uplift: whether the rider has slowed off the lift (out of the van, off the chair)
+    // since it last climbed. Riding off only counts after that.
+    private var _hasSlowed as Boolean = false;
 
     private var _altTimesMs as Array<Number> = [] as Array<Number>;
     private var _altitudes as Array<Float> = [] as Array<Float>;
@@ -123,6 +126,7 @@ class UpliftDetector {
             if (timestampMs - (_holdStartMs as Number) >= _config.holdTimeS * 1000) {
                 _state = Detection.STATE_UPLIFT;
                 _holdStartMs = null;
+                _hasSlowed = false;
                 _run.durationMs = _rollbackDurationMs;
                 _run.maxSpeedMps = _rollbackMaxSpeedMps;
                 endRun();
@@ -131,7 +135,13 @@ class UpliftDetector {
             return Detection.TRANSITION_NONE;
         }
 
-        if (isRidingOff(climbRate, speed)) {
+        if (isUpliftCondition(climbRate, speed, average(_hrs))) {
+            // Still on the lift, so an earlier slow spell (a van at a junction) doesn't count.
+            _hasSlowed = false;
+        } else if (isSlowedOff(climbRate, speed)) {
+            _hasSlowed = true;
+        }
+        if (_hasSlowed && isRidingOff(climbRate, speed)) {
             _state = Detection.STATE_RUN;
             startRun();
             return Detection.TRANSITION_RUN_STARTED;
@@ -145,6 +155,7 @@ class UpliftDetector {
         _holdStartMs = null;
         if (_state == Detection.STATE_RUN) {
             _state = Detection.STATE_UPLIFT;
+            _hasSlowed = false;
             // The rider ended the run themselves, so there's no hold window to roll back.
             endRun();
             return Detection.TRANSITION_RUN_ENDED;
@@ -255,7 +266,14 @@ class UpliftDetector {
         return strength > 1.0;
     }
 
+    // Getting off the lift: no longer climbing, and below riding speed over the smoothing window.
+    private function isSlowedOff(climbRate as Float?, speed as Float?) as Boolean {
+        return climbRate != null && climbRate <= LEVEL_TOLERANCE_METRES_PER_HOUR
+            && speed != null && speed * 3.6 < _config.resumeSpeedKmh;
+    }
+
     // Off the lift: level and moving at riding speed, or descending (but not standing still).
+    // Only checked once the rider has slowed off the lift.
     private function isRidingOff(climbRate as Float?, speed as Float?) as Boolean {
         if (climbRate == null) {
             return false;
