@@ -81,9 +81,7 @@ class RunsView extends WatchUi.View {
             var run = runs[i];
             var row = HEADER_ROWS + i;
             ScreenRows.drawText(dc, rows[row], slots[row],
-                "#" + run.number + "  " + DisplayUnits.durationText(run.durationMs) + "  "
-                    + DisplayUnits.distanceText(run.distanceM, units) + " " + DisplayUnits.distanceLabel(units),
-                Graphics.COLOR_WHITE);
+                RunsMenu.label(run) + "  " + RunsMenu.sublabel(run, units), Graphics.COLOR_WHITE);
         }
     }
 }

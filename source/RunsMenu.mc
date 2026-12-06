@@ -2,7 +2,8 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// The post-Save list of every run in the session, newest first.
+// The post-Save list of every run in the session, newest first. The Runs data
+// screen joins label and sublabel into one row, so both read the same.
 module RunsMenu {
 
     // "#7  3:42"
