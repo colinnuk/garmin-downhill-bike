@@ -230,3 +230,41 @@ function settingsChangeWhileRidingAppliesToTheNextLift(logger as Logger) as Bool
     Test.assertEqual(session.callLog(), "[start, stop]");
     return true;
 }
+
+(:test)
+function runEndCarriesTheFinishedRunsStats(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    var listener = new FakeRecordingListener();
+    controller.setListener(listener);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    // 60 s at 25 km/h dropping 1,500 m/h is 25 m of descent.
+    trace.rideThenLift();
+
+    var run = listener.endedRun as RunStats;
+    Test.assertEqual(run.number, 1);
+    DetectorTrace.assertNear(run.durationMs.toFloat(), 60000.0, 4000.0, "run duration");
+    DetectorTrace.assertNear(run.verticalDropM, 25.0, 1.5, "run vertical drop");
+    DetectorTrace.assertNear(run.maxSpeedMps, 25.0 / 3.6, 0.01, "run max speed");
+    return true;
+}
+
+(:test)
+function sessionStatsCoverEveryRun(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.rideThenLift();
+    trace.rideOff();
+    controller.save();
+
+    var stats = controller.getSessionStats();
+    Test.assertEqual(stats.runCount, 2);
+    DetectorTrace.assertNear(stats.totalDescentM, 37.5, 2.5, "total descent");
+    DetectorTrace.assertNear(stats.rideTimeMs.toFloat(), 87000.0, 7000.0, "ride time");
+    return true;
+}

@@ -6,6 +6,7 @@ module DisplayUnits {
 
     const KMH_PER_MPS = 3.6;
     const MPH_PER_MPS = 2.236936;
+    const FEET_PER_METRE = 3.28084;
 
     function speedText(speedMps as Float?, units as System.UnitsSystem) as String {
         if (speedMps == null) {
@@ -17,6 +18,16 @@ module DisplayUnits {
 
     function speedLabel(units as System.UnitsSystem) as String {
         return units == System.UNIT_STATUTE ? "mph" : "km/h";
+    }
+
+    // Whole metres or feet, following the watch's elevation units.
+    function elevationText(metres as Float, units as System.UnitsSystem) as String {
+        var factor = units == System.UNIT_STATUTE ? FEET_PER_METRE : 1.0;
+        return (metres * factor).format("%.0f");
+    }
+
+    function elevationLabel(units as System.UnitsSystem) as String {
+        return units == System.UNIT_STATUTE ? "ft" : "m";
     }
 
     // HR, power, cadence: "--" when the sensor isn't giving a reading.

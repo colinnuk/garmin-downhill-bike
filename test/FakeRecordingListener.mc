@@ -5,12 +5,15 @@ import Toybox.Lang;
 class FakeRecordingListener extends RecordingListener {
 
     var events as Array<String> = [] as Array<String>;
+    // The stats the last run-ended event carried.
+    var endedRun as RunStats? = null;
 
     function initialize() {
         RecordingListener.initialize();
     }
 
-    function onRunEnded() as Void {
+    function onRunEnded(run as RunStats) as Void {
+        endedRun = run;
         events.add("runEnded");
     }
 

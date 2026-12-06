@@ -87,6 +87,11 @@ class DetectorTrace {
         return transition;
     }
 
+    // Within tolerance either side of the expected value.
+    static function assertNear(actual as Float, expected as Float, tolerance as Float, what as String) as Void {
+        Test.assertMessage((actual - expected).abs() <= tolerance, what + " was " + actual + ", expected " + expected);
+    }
+
     function state() as Detection.State {
         return detector.getState();
     }

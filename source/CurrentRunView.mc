@@ -5,8 +5,9 @@ import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Basic data screen while recording: RUN/UPLIFT badge, current speed and the activity timer.
-class RecordingView extends WatchUi.View {
+// Current Run data screen: RUN/UPLIFT badge, current speed, run time and run vertical
+// drop. On uplift the run fields show the run just finished.
+class CurrentRunView extends WatchUi.View {
 
     private var _controller as RecordingController;
     private var _refresh as Timer.Timer;
@@ -34,35 +35,32 @@ class RecordingView extends WatchUi.View {
     }
 
     function onUpdate(dc as Dc) as Void {
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-        var units = System.getDeviceSettings().distanceUnits;
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var settings = System.getDeviceSettings();
         var info = Activity.getActivityInfo();
-        var speed = null as Float?;
-        var timerMs = 0;
-        if (info != null) {
-            speed = info.currentSpeed;
-            var timerTime = info.timerTime;
-            if (timerTime != null) {
-                timerMs = timerTime;
-            }
-        }
+        var speed = info != null ? info.currentSpeed : null;
+        var run = _controller.getRunStats();
+        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        drawStateBadge(dc, cx, dc.getHeight() * 15 / 100);
+        drawStateBadge(dc, cx, h * 15 / 100);
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy - dc.getFontHeight(Graphics.FONT_NUMBER_MEDIUM) / 2, Graphics.FONT_NUMBER_MEDIUM,
-            DisplayUnits.speedText(speed, units),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(cx, cy + dc.getFontHeight(Graphics.FONT_XTINY) / 2, Graphics.FONT_XTINY,
-            DisplayUnits.speedLabel(units),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        dc.drawText(cx, cy + dc.getFontHeight(Graphics.FONT_NUMBER_MILD) * 3 / 2, Graphics.FONT_NUMBER_MILD,
-            DisplayUnits.durationText(timerMs),
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, h * 37 / 100, Graphics.FONT_NUMBER_MEDIUM,
+            DisplayUnits.speedText(speed, settings.distanceUnits), center);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, h * 53 / 100, Graphics.FONT_TINY, DisplayUnits.speedLabel(settings.distanceUnits), center);
+
+        StatsGrid.drawDividers(dc, h * 62 / 100, h * 90 / 100);
+        StatsGrid.drawField(dc, w * 32 / 100, h * 72 / 100,
+            DisplayUnits.durationText(run.durationMs), "run time");
+        StatsGrid.drawField(dc, w * 68 / 100, h * 72 / 100,
+            DisplayUnits.elevationText(run.verticalDropM, settings.elevationUnits),
+            "drop " + DisplayUnits.elevationLabel(settings.elevationUnits));
     }
 
     // Green RUN or orange UPLIFT pill, centred on (cx, cy).

@@ -14,7 +14,7 @@ class GpsWaitDelegate extends WatchUi.BehaviorDelegate {
     // starting before the fix is good).
     function onSelect() as Boolean {
         _controller.begin();
-        WatchUi.switchToView(new RecordingView(_controller), new RecordingDelegate(_controller), WatchUi.SLIDE_IMMEDIATE);
+        WatchUi.switchToView(new CurrentRunView(_controller), new RecordingDelegate(_controller), WatchUi.SLIDE_IMMEDIATE);
         return true;
     }
 
