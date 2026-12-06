@@ -7,6 +7,8 @@ class RunStats {
     // Descending altitude only; climbing within the run doesn't reduce it.
     public var verticalDropM as Float = 0.0;
     public var maxSpeedMps as Float = 0.0;
+    // From the activity's elapsed distance, trimmed with the duration.
+    public var distanceM as Float = 0.0;
 
     function initialize(number as Number) {
         self.number = number;

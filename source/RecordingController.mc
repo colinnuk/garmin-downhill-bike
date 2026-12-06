@@ -26,11 +26,13 @@ class RecordingController {
     }
 
     // Fed about once per second while recording, including while the timer is paused.
-    function addSample(timestampMs as Number, altitudeM as Float?, speedMps as Float?, hr as Number?) as Void {
+    // distanceM is the activity's cumulative elapsed distance.
+    function addSample(timestampMs as Number, altitudeM as Float?, speedMps as Float?, hr as Number?,
+            distanceM as Float?) as Void {
         if (!_active) {
             return;
         }
-        onTransition(_detector.addSample(timestampMs, altitudeM, speedMps, hr));
+        onTransition(_detector.addSample(timestampMs, altitudeM, speedMps, hr, distanceM));
     }
 
     // Manual RUN/UPLIFT override (BACK). Has the same effect as an automatic change.
@@ -65,6 +67,11 @@ class RecordingController {
     // The run in progress while riding; the last finished run while on uplift.
     function getRunStats() as RunStats {
         return _detector.getRunStats();
+    }
+
+    // Every finished run, oldest first.
+    function getFinishedRuns() as Array<RunStats> {
+        return _detector.getFinishedRuns();
     }
 
     function getSessionStats() as SessionStats {

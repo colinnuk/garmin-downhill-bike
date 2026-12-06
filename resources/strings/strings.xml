@@ -12,11 +12,16 @@
     <string id="RunEndTitle">RUN $1$</string>
     <string id="SessionTitle">SESSION</string>
     <string id="SummaryTitle">SUMMARY</string>
+    <string id="RunsTitle">Runs</string>
+    <string id="NoRunsYet">No runs yet</string>
 
     <string id="Resume">Resume</string>
     <string id="Save">Save</string>
     <string id="Discard">Discard</string>
     <string id="DiscardConfirm">Discard activity?</string>
+
+    <string id="Runs">Runs</string>
+    <string id="Exit">Exit</string>
 
     <string id="SettingClimbRateTitle">Uplift climb rate (m/h)</string>
     <string id="SettingClimbRatePrompt">Climbing faster than this counts as uplift. Default 1500.</string>

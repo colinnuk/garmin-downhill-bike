@@ -77,7 +77,7 @@ class DownhillMtbApp extends Application.AppBase {
         }
         _lastTimerMs = nowMs;
         var info = Activity.getActivityInfo() as Activity.Info;
-        _controller.addSample(_elapsedMs, info.altitude, info.currentSpeed, info.currentHeartRate);
+        _controller.addSample(_elapsedMs, info.altitude, info.currentSpeed, info.currentHeartRate, info.elapsedDistance);
     }
 
     function onPosition(info as Position.Info) as Void {

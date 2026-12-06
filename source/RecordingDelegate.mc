@@ -3,25 +3,27 @@ import Toybox.WatchUi;
 
 class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
-    // Current Run, Session, HR & Sensors.
-    private const SCREEN_COUNT = 3;
+    // Current Run, Session, HR & Sensors, Runs; then Map, last, where the watch has one.
+    private const MAP_SCREEN = 4;
 
     private var _controller as RecordingController;
     private var _screen as Number = 0;
+    private var _screenCount as Number;
 
     function initialize(controller as RecordingController) {
         BehaviorDelegate.initialize();
         _controller = controller;
+        _screenCount = MapScreen.isAvailable() ? MAP_SCREEN + 1 : MAP_SCREEN;
     }
 
     // DOWN and UP cycle the data screens, wrapping round.
     function onNextPage() as Boolean {
-        showScreen((_screen + 1) % SCREEN_COUNT, WatchUi.SLIDE_UP);
+        showScreen((_screen + 1) % _screenCount, WatchUi.SLIDE_UP);
         return true;
     }
 
     function onPreviousPage() as Boolean {
-        showScreen((_screen + SCREEN_COUNT - 1) % SCREEN_COUNT, WatchUi.SLIDE_DOWN);
+        showScreen((_screen + _screenCount - 1) % _screenCount, WatchUi.SLIDE_DOWN);
         return true;
     }
 
@@ -32,8 +34,12 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
             view = new CurrentRunView(_controller);
         } else if (screen == 1) {
             view = new SessionView(_controller);
-        } else {
+        } else if (screen == 2) {
             view = new HrSensorsView();
+        } else if (screen == 3) {
+            view = new RunsView(_controller);
+        } else {
+            view = MapScreen.create();
         }
         WatchUi.switchToView(view, self, transition);
     }

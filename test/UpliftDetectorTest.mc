@@ -424,7 +424,7 @@ function slowPushWithLowHrStaysRun(logger as Logger) as Boolean {
 function noAltitudeAtAllNeverChangesState(logger as Logger) as Boolean {
     var detector = new UpliftDetector(new DetectorConfig());
     for (var t = 1; t <= 120; t++) {
-        Test.assertEqual(detector.addSample(t * 1000, null, 10.0, null), Detection.TRANSITION_NONE);
+        Test.assertEqual(detector.addSample(t * 1000, null, 10.0, null, null), Detection.TRANSITION_NONE);
     }
     Test.assertEqual(detector.getState(), Detection.STATE_RUN);
     return true;

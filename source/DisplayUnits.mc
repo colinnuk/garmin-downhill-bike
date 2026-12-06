@@ -7,6 +7,8 @@ module DisplayUnits {
     const KMH_PER_MPS = 3.6;
     const MPH_PER_MPS = 2.236936;
     const FEET_PER_METRE = 3.28084;
+    const METRES_PER_KM = 1000.0;
+    const METRES_PER_MILE = 1609.344;
 
     function speedText(speedMps as Float?, units as System.UnitsSystem) as String {
         if (speedMps == null) {
@@ -28,6 +30,16 @@ module DisplayUnits {
 
     function elevationLabel(units as System.UnitsSystem) as String {
         return units == System.UNIT_STATUTE ? "ft" : "m";
+    }
+
+    // Two decimals of kilometres or miles, following the watch's distance units.
+    function distanceText(metres as Float, units as System.UnitsSystem) as String {
+        var metresPerUnit = units == System.UNIT_STATUTE ? METRES_PER_MILE : METRES_PER_KM;
+        return (metres / metresPerUnit).format("%.2f");
+    }
+
+    function distanceLabel(units as System.UnitsSystem) as String {
+        return units == System.UNIT_STATUTE ? "mi" : "km";
     }
 
     // HR, power, cadence: "--" when the sensor isn't giving a reading.
