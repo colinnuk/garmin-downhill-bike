@@ -47,4 +47,5 @@ Unit tests live in `test/` and are compiled only into the unit-test build.
 - The GPS-wait screen shows "Acquiring GPS…" until the device reports usable GPS quality, then "GPS ready, press START".
 - In the simulator, location events come from **Simulation → Activity Data** playback; set the reported quality with **Settings → Set GPS Quality**.
 - BACK on the GPS-wait screen exits the app.
+- While recording, UP/DOWN cycle the data screens, including **HR & Sensors** (clock, HR and HR zone, power, cadence). Fields without a sensor reading show `--`. Feed HR, power and cadence from **Simulation → Activity Data** (or **Simulation → Sensors**); they're recorded into the FIT along with GPS.
 - START on the GPS-wait screen starts recording a Cycling / Downhill activity. START while recording opens Resume / Save / Discard. The simulator writes saved activities to `%TEMP%\com.garmin.connectiq\GARMIN\Activities\`.

@@ -17,7 +17,13 @@ class DownhillMtbApp extends Application.AppBase {
 
     function onStart(state as Dictionary?) as Void {
         Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
-        Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
+        // Paired ANT+/BLE sensors are recorded into the FIT by the session.
+        Sensor.setEnabledSensors([
+            Sensor.SENSOR_HEARTRATE,
+            Sensor.SENSOR_BIKESPEED,
+            Sensor.SENSOR_BIKECADENCE,
+            Sensor.SENSOR_BIKEPOWER
+        ]);
     }
 
     function onStop(state as Dictionary?) as Void {
