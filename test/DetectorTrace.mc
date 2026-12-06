@@ -67,6 +67,13 @@ class DetectorTrace {
         Test.assertEqual(transitionCount(), 1);
     }
 
+    // Manual override at the current time, recorded like an automatic transition.
+    function toggle() as Detection.Transition {
+        var transition = detector.toggle();
+        record(transition);
+        return transition;
+    }
+
     function state() as Detection.State {
         return detector.getState();
     }
@@ -96,7 +103,10 @@ class DetectorTrace {
             altitude += (_sampleCount % 2 == 0) ? _jitterM : -_jitterM;
         }
         _sampleCount++;
-        var transition = detector.addSample(_nowMs, altitude, speedMps, null);
+        record(detector.addSample(_nowMs, altitude, speedMps, null));
+    }
+
+    private function record(transition as Detection.Transition) as Void {
         if (transition != Detection.TRANSITION_NONE) {
             _transitions.add(transition);
             _transitionTimesMs.add(_nowMs);

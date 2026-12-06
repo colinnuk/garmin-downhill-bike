@@ -30,7 +30,18 @@ class RecordingController {
         if (!_active) {
             return;
         }
-        var transition = _detector.addSample(timestampMs, altitudeM, speedMps, hr);
+        onTransition(_detector.addSample(timestampMs, altitudeM, speedMps, hr));
+    }
+
+    // Manual RUN/UPLIFT override (BACK). Has the same effect as an automatic change.
+    function toggle() as Void {
+        if (!_active) {
+            return;
+        }
+        onTransition(_detector.toggle());
+    }
+
+    private function onTransition(transition as Detection.Transition) as Void {
         if (transition == Detection.TRANSITION_RUN_ENDED) {
             _session.stop();
             _listener.onRunEnded();
