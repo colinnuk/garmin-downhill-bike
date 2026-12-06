@@ -3,8 +3,19 @@ import Toybox.WatchUi;
 
 class GpsWaitDelegate extends WatchUi.BehaviorDelegate {
 
-    function initialize() {
+    private var _controller as RecordingController;
+
+    function initialize(controller as RecordingController) {
         BehaviorDelegate.initialize();
+        _controller = controller;
+    }
+
+    // START begins recording, like the native activities (which also allow
+    // starting before the fix is good).
+    function onSelect() as Boolean {
+        _controller.begin();
+        WatchUi.switchToView(new RecordingView(), new RecordingDelegate(_controller), WatchUi.SLIDE_IMMEDIATE);
+        return true;
     }
 
     // BACK on the GPS-wait screen exits the app: leaving it unhandled pops the
