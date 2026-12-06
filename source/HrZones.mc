@@ -20,4 +20,19 @@ module HrZones {
         }
         return top;
     }
+
+    // Max HR is the top of zone 5. Uses the cycling zones, else the default
+    // zones; null when neither gives a usable value.
+    function maxHr(cyclingZones as Array<Number>?, defaultZones as Array<Number>?) as Number? {
+        var fromCycling = topOf(cyclingZones);
+        return fromCycling != null ? fromCycling : topOf(defaultZones);
+    }
+
+    function topOf(zones as Array<Number>?) as Number? {
+        if (zones == null || zones.size() == 0) {
+            return null;
+        }
+        var top = zones[zones.size() - 1];
+        return top > 0 ? top : null;
+    }
 }

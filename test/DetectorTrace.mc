@@ -12,9 +12,17 @@ class DetectorTrace {
     private var _altitudeM as Float = 1000.0;
     private var _intervalMs as Number = 1000;
     private var _jitterM as Float = 0.0;
+    private var _hr as Number? = null;
     private var _sampleCount as Number = 0;
     private var _transitions as Array<Detection.Transition> = [] as Array<Detection.Transition>;
     private var _transitionTimesMs as Array<Number> = [] as Array<Number>;
+
+    // Default thresholds with the given max HR, which enables the HR tie-breaker.
+    static function configWithMaxHr(maxHr as Number) as DetectorConfig {
+        var config = new DetectorConfig();
+        config.maxHr = maxHr;
+        return config;
+    }
 
     function initialize(config as DetectorConfig) {
         detector = new UpliftDetector(config);
@@ -28,6 +36,11 @@ class DetectorTrace {
     // Alternating +/- altitude noise, like a barometric altimeter's.
     function setJitterM(jitterM as Float) as Void {
         _jitterM = jitterM;
+    }
+
+    // Heart rate sent with every following sample; null for no HR reading.
+    function setHr(hr as Number?) as Void {
+        _hr = hr;
     }
 
     // Holds a steady climb rate (negative = descending) and speed for the given time.
@@ -103,7 +116,7 @@ class DetectorTrace {
             altitude += (_sampleCount % 2 == 0) ? _jitterM : -_jitterM;
         }
         _sampleCount++;
-        record(detector.addSample(_nowMs, altitude, speedMps, null));
+        record(detector.addSample(_nowMs, altitude, speedMps, _hr));
     }
 
     private function record(transition as Detection.Transition) as Void {
