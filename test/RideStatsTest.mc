@@ -81,3 +81,27 @@ function sessionMaxSpeedIsTheFastestRun(logger as Logger) as Boolean {
     DetectorTrace.assertNear(trace.detector.getSessionStats().maxSpeedMps, 45.0 / 3.6, 0.01, "session max speed");
     return true;
 }
+
+(:test)
+function manualTogglesEndAndStartRunsInTheStats(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(60, -3000, 25);
+    trace.segment(20, 0, 0);
+    trace.toggle();
+    // A manual end has no hold window, so nothing is rolled back.
+    var run = trace.detector.getRunStats();
+    Test.assertEqual(run.number, 1);
+    DetectorTrace.assertNear(run.durationMs.toFloat(), 79000.0, 1000.0, "run duration");
+    Test.assertEqual(trace.detector.getSessionStats().runCount, 1);
+
+    trace.segment(60, 0, 0);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    DetectorTrace.assertNear(trace.detector.getSessionStats().rideTimeMs.toFloat(), 79000.0, 1000.0, "ride time on uplift");
+
+    trace.toggle();
+    trace.segment(30, -3000, 25);
+    Test.assertEqual(trace.detector.getRunStats().number, 2);
+    Test.assertEqual(trace.detector.getSessionStats().runCount, 2);
+    DetectorTrace.assertNear(trace.detector.getSessionStats().rideTimeMs.toFloat(), 109000.0, 2000.0, "ride time");
+    return true;
+}

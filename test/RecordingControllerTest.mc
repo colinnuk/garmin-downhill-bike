@@ -127,6 +127,57 @@ function samplesAfterSavingLeaveTheSessionAlone(logger as Logger) as Boolean {
 }
 
 (:test)
+function manualTogglesPauseAndResumeLikeDetection(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    var listener = new FakeRecordingListener();
+    controller.setListener(listener);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.segment(60, -1500, 25);
+    controller.toggle();
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    Test.assertEqual(controller.isRecording(), false);
+    controller.toggle();
+
+    Test.assertEqual(session.callLog(), "[start, stop, start, addLap]");
+    Test.assertEqual(listener.eventLog(), "[runEnded, runStarted]");
+    Test.assertEqual(controller.getState(), Detection.STATE_RUN);
+    Test.assertEqual(controller.isRecording(), true);
+    return true;
+}
+
+(:test)
+function detectionCarriesOnAfterAManualToggle(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+
+    trace.rideThenLift();
+    controller.toggle();
+    trace.segment(60, 1800, 9);
+
+    Test.assertEqual(session.callLog(), "[start, stop, start, addLap, stop]");
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    return true;
+}
+
+(:test)
+function toggleAfterSavingLeavesTheSessionAlone(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    controller.save();
+
+    controller.toggle();
+
+    Test.assertEqual(session.callLog(), "[start, stop, save]");
+    return true;
+}
+
+(:test)
 function runEndAndRunStartAreAnnounced(logger as Logger) as Boolean {
     var session = new FakeActivitySession();
     var controller = ControllerTrace.newController(session);
@@ -139,6 +190,44 @@ function runEndAndRunStartAreAnnounced(logger as Logger) as Boolean {
     Test.assertEqual(listener.eventLog(), "[runEnded]");
     trace.rideOff();
     Test.assertEqual(listener.eventLog(), "[runEnded, runStarted]");
+    return true;
+}
+
+(:test)
+function settingsChangeOnUpliftKeepsTheStateAndTheSession(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    trace.rideThenLift();
+
+    var config = new DetectorConfig();
+    config.holdTimeS = 30.0;
+    controller.setDetectorConfig(config);
+
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(session.callLog(), "[start, stop]");
+    return true;
+}
+
+(:test)
+function settingsChangeWhileRidingAppliesToTheNextLift(logger as Logger) as Boolean {
+    var session = new FakeActivitySession();
+    var controller = ControllerTrace.newController(session);
+    controller.begin();
+    var trace = new ControllerTrace(controller);
+    trace.segment(60, -1500, 25);
+
+    var config = new DetectorConfig();
+    config.holdTimeS = 90.0;
+    controller.setDetectorConfig(config);
+
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(controller.getState(), Detection.STATE_RUN);
+    trace.segment(60, 1800, 9);
+    Test.assertEqual(controller.getState(), Detection.STATE_UPLIFT);
+    Test.assertEqual(session.callLog(), "[start, stop]");
     return true;
 }
 

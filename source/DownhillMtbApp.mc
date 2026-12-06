@@ -5,6 +5,7 @@ import Toybox.Position;
 import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Timer;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 class DownhillMtbApp extends Application.AppBase {
@@ -16,8 +17,17 @@ class DownhillMtbApp extends Application.AppBase {
     function initialize() {
         AppBase.initialize();
         _gpsView = new GpsWaitView();
-        _controller = new RecordingController(new GarminActivitySession(), new UpliftDetector(new DetectorConfig()));
+        _controller = new RecordingController(new GarminActivitySession(), new UpliftDetector(detectorConfig()));
         _sampleTimer = new Timer.Timer();
+    }
+
+    // The rider's thresholds, plus max HR from the user profile for the HR tie-breaker.
+    private function detectorConfig() as DetectorConfig {
+        var config = DetectorSettings.load();
+        config.maxHr = HrZones.maxHr(
+            UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_BIKING),
+            UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC));
+        return config;
     }
 
     function onStart(state as Dictionary?) as Void {
@@ -37,6 +47,12 @@ class DownhillMtbApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
         _sampleTimer.stop();
         Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+    }
+
+    // Settings edited in Garmin Connect / Connect IQ while the app runs.
+    function onSettingsChanged() as Void {
+        _controller.setDetectorConfig(detectorConfig());
+        WatchUi.requestUpdate();
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
