@@ -1,0 +1,7 @@
+<strings>
+    <string id="AppName">Downhill MTB</string>
+
+    <string id="GpsAcquiring">Acquiring GPS…</string>
+    <string id="GpsReady">GPS ready</string>
+    <string id="PressStart">press START</string>
+</strings>
