@@ -98,6 +98,18 @@ class UpliftDetector {
         return Detection.TRANSITION_NONE;
     }
 
+    // Manual override: flips state at once, as an automatic change would, and
+    // restarts the hold timer so detection carries on from the new state.
+    function toggle() as Detection.Transition {
+        _holdStartMs = null;
+        if (_state == Detection.STATE_RUN) {
+            _state = Detection.STATE_UPLIFT;
+            return Detection.TRANSITION_RUN_ENDED;
+        }
+        _state = Detection.STATE_RUN;
+        return Detection.TRANSITION_RUN_STARTED;
+    }
+
     // Uplift condition: altitude rising AND (climbing fast OR moving fast).
     private function isUpliftCondition(climbRate as Float?, speed as Float?) as Boolean {
         if (climbRate == null || climbRate <= LEVEL_TOLERANCE_MPH) {

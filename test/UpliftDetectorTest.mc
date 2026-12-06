@@ -210,6 +210,73 @@ function detectionFollowsTimestampsNotSampleCounts(logger as Logger) as Boolean 
 }
 
 (:test)
+function toggleOnARunEndsTheRun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(60, -3000, 25);
+
+    Test.assertEqual(trace.toggle(), Detection.TRANSITION_RUN_ENDED);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    return true;
+}
+
+(:test)
+function toggleOnUpliftStartsARun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(300, 2500, 10);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+
+    Test.assertEqual(trace.toggle(), Detection.TRANSITION_RUN_STARTED);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    return true;
+}
+
+(:test)
+function toggledToRunOnALiftReturnsToUpliftAfterTheHoldTime(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(300, 2500, 10);
+    trace.toggle();
+    var toggleS = trace.nowS();
+
+    trace.segment(14, 2500, 10);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    trace.segment(10, 2500, 10);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    Test.assertEqual(trace.transitionCount(), 3);
+    Test.assertEqual(trace.transitionAt(2), Detection.TRANSITION_RUN_ENDED);
+    var delayS = trace.lastTransitionTimeS() - toggleS;
+    Test.assertMessage(delayS >= 15 && delayS <= 17, "uplift confirmed " + delayS + " s after the toggle");
+    return true;
+}
+
+(:test)
+function toggledToUpliftWhileRidingReturnsToRun(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(60, -3000, 25);
+    trace.toggle();
+
+    trace.segment(10, -3000, 25);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    Test.assertEqual(trace.transitionCount(), 2);
+    Test.assertEqual(trace.transitionAt(1), Detection.TRANSITION_RUN_STARTED);
+    return true;
+}
+
+(:test)
+function toggleRestartsTheHoldTimer(logger as Logger) as Boolean {
+    var trace = new DetectorTrace(new DetectorConfig());
+    trace.segment(30, 0, 12);
+    trace.segment(10, 2500, 10);
+    trace.toggle();
+    trace.toggle();
+
+    trace.segment(10, 2500, 10);
+    Test.assertEqual(trace.state(), Detection.STATE_RUN);
+    trace.segment(10, 2500, 10);
+    Test.assertEqual(trace.state(), Detection.STATE_UPLIFT);
+    return true;
+}
+
+(:test)
 function missingAltitudeAndSpeedSamplesAreTolerated(logger as Logger) as Boolean {
     var trace = new DetectorTrace(new DetectorConfig());
     trace.segmentWithGaps(60, -3000, 25);

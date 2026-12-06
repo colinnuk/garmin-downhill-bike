@@ -40,8 +40,10 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    // BACK must not leave the app mid-recording.
+    // BACK (the lap key) toggles RUN/UPLIFT; it never leaves the app or adds a lap of its own.
     function onBack() as Boolean {
+        _controller.toggle();
+        WatchUi.requestUpdate();
         return true;
     }
 }
