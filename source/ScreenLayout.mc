@@ -44,21 +44,19 @@ module ScreenLayout {
             if (spare < 0) {
                 continue;
             }
-            // Spread rows into any spare height first; pack them if that doesn't fit.
+            // Spread rows into any spare height, closing the gaps until the stack fits.
             var gap = spare / (rows.size() + 1);
             if (gap > height / 25) {
                 gap = height / 25;
             }
-            var stack = total + gap * (rows.size() - 1);
-            slots = place(width, height, shape, rows, tier, gap, (height - stack) / 2, obstruction, false);
-            if (slots != null) {
-                return slots;
+            for (; gap >= 0; gap--) {
+                var stack = total + gap * (rows.size() - 1);
+                slots = place(width, height, shape, rows, tier, gap, (height - stack) / 2, obstruction, false);
+                if (slots != null) {
+                    return slots;
+                }
             }
             var top = (height - total) / 2;
-            slots = place(width, height, shape, rows, tier, 0, top, obstruction, false);
-            if (slots != null) {
-                return slots;
-            }
             // Slide the packed stack down, away from an obstruction at the top.
             while (obstruction != null && top < height - margin - total) {
                 top += 2;

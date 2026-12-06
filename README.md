@@ -2,7 +2,34 @@
 
 **Downhill MTB**: a Connect IQ watch activity for downhill mountain biking. It records rides like the native Mountain Bike app, but detects uplift (lifts, gondolas, shuttles) the way the Ski app does and leaves it out.
 
-Target device: Fenix 7 (`fenix7`). More devices are added to `manifest.xml` as the build validates them.
+Target device: Fenix 7 (`fenix7`). More devices are added to `manifest.xml` as the build validates them (see [Devices](#devices)).
+
+## Devices
+
+`manifest.xml` lists only devices whose build and screens have been checked. Today that is **`fenix7`** alone, because it is the only watch profile installed on the development machine.
+
+Every screen lays itself out from the screen's width, height and shape (`source/ScreenLayout.mc`, `source/ScreenRows.mc`): each row is measured with the device's own fonts, stepping down to smaller fonts until the whole stack fits inside the round bezel, the semi-octagon outline, or clear of an Instinct-style sub-screen. Unit tests cover the fitting on 176 px, 260 px and 454 px round screens and a 176 px semi-octagon, but the real fonts of the devices below have not been checked.
+
+Not validated yet, so not in the manifest (device profile not installed):
+
+| Family | Profile IDs to try |
+| --- | --- |
+| Fenix 7 family | `fenix7s`, `fenix7x`, `fenix7pro`, `fenix7spro`, `fenix7xpro`, `fenix7pronowifi`, `fenix7xpronowifi` |
+| Fenix 6 | `fenix6`, `fenix6s`, `fenix6pro`, `fenix6spro`, `fenix6xpro` |
+| Fenix 8 | `fenix8solar47mm`, `fenix8solar51mm`, `fenix843mm`, `fenix847mm` |
+| Epix 2 / Epix 2 Pro (AMOLED) | `epix2`, `epix2pro42mm`, `epix2pro47mm`, `epix2pro51mm` |
+| Enduro 2 / 3 | `enduro2`, `enduro3` |
+| Forerunner | `fr255`, `fr255s`, `fr255m`, `fr255sm`, `fr265`, `fr265s`, `fr955`, `fr965` |
+| Instinct 2 / 3 (semi-octagon, sub-screen) | `instinct2`, `instinct2s`, `instinct2x`, `instinct3amoled45mm`, `instinct3amoled50mm`, `instinct3solar45mm` |
+
+Profile IDs are the SDK Manager's names; check them there, as the list changes with new models. Devices to leave out even once a profile is installed: any without a barometric altimeter (uplift detection needs it; check each Instinct variant's spec), and any whose API level is below the manifest's `minApiLevel` (3.2.0).
+
+To add a device:
+
+1. Download its profile in the SDK Manager (**Devices** tab).
+2. `.\build.ps1 build -Device <id>`: must build cleanly.
+3. `.\build.ps1 run -Device <id>`: check GPS-wait, Current Run, Session, HR & Sensors, the run-end popup (BACK while recording), the menu (START) and the summary (Save) for clipped text.
+4. Add `<iq:product id="<id>"/>` to `manifest.xml` and remove it from the table above.
 
 ## Prerequisites
 

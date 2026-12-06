@@ -12,10 +12,24 @@ class HrSensorsView extends WatchUi.View {
 
     private var _refresh as Timer.Timer;
     private var _zones as Array<Number>?;
+    private var _rows as Array<ScreenRows.Row>;
+    private var _slots as Array<ScreenLayout.Slot>?;
 
     function initialize() {
         View.initialize();
         _refresh = new Timer.Timer();
+        _rows = [
+            ScreenRows.text(ScreenRows.TITLE_FONTS, ["12:88"]),
+            ScreenRows.text(ScreenRows.HERO_FONTS, ["888"]),
+            ScreenRows.text(ScreenRows.UNIT_FONTS, ["bpm  Z5"]),
+            ScreenRows.divider(),
+            ScreenRows.pair(ScreenRows.VALUE_FONTS, "8888", "888"),
+            ScreenRows.pair(ScreenRows.LABEL_FONTS, "W", "rpm")
+        ] as Array<ScreenRows.Row>;
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _slots = ScreenRows.fit(dc, _rows);
     }
 
     function onShow() as Void {
@@ -32,9 +46,11 @@ class HrSensorsView extends WatchUi.View {
     }
 
     function onUpdate(dc as Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
+        if (_slots == null) {
+            onLayout(dc);
+        }
+        var slots = _slots as Array<ScreenLayout.Slot>;
+        var rows = _rows;
         var info = Activity.getActivityInfo();
         var hr = null as Number?;
         var power = null as Number?;
@@ -46,31 +62,17 @@ class HrSensorsView extends WatchUi.View {
         }
         var zone = HrZones.zoneFor(hr, _zones);
         var clock = System.getClockTime();
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 15 / 100, Graphics.FONT_SMALL,
-            DisplayUnits.timeOfDayText(clock.hour, clock.min, System.getDeviceSettings().is24Hour), center);
-
-        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 37 / 100, Graphics.FONT_NUMBER_MEDIUM, DisplayUnits.readingText(hr), center);
-        dc.setColor(zoneColor(zone), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h * 53 / 100, Graphics.FONT_TINY,
-            zone == null ? "bpm" : "bpm  Z" + zone, center);
-
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(w * 15 / 100, h * 62 / 100, w * 85 / 100, h * 62 / 100);
-        dc.drawLine(cx, h * 62 / 100, cx, h * 90 / 100);
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w * 32 / 100, h * 72 / 100, Graphics.FONT_NUMBER_MILD, DisplayUnits.readingText(power), center);
-        dc.drawText(w * 68 / 100, h * 72 / 100, Graphics.FONT_NUMBER_MILD, DisplayUnits.readingText(cadence), center);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w * 32 / 100, h * 83 / 100, Graphics.FONT_XTINY, "W", center);
-        dc.drawText(w * 68 / 100, h * 83 / 100, Graphics.FONT_XTINY, "rpm", center);
+        ScreenRows.clear(dc);
+        ScreenRows.drawText(dc, rows[0], slots[0],
+            DisplayUnits.timeOfDayText(clock.hour, clock.min, System.getDeviceSettings().is24Hour),
+            Graphics.COLOR_WHITE);
+        ScreenRows.drawText(dc, rows[1], slots[1], DisplayUnits.readingText(hr), Graphics.COLOR_RED);
+        ScreenRows.drawText(dc, rows[2], slots[2], zone == null ? "bpm" : "bpm  Z" + zone, zoneColor(zone));
+        ScreenRows.drawDivider(dc, slots[3], rows[5], slots[5]);
+        ScreenRows.drawFields(dc, rows[4], slots[4], rows[5], slots[5],
+            [DisplayUnits.readingText(power), DisplayUnits.readingText(cadence)] as Array<String>,
+            ["W", "rpm"] as Array<String>);
     }
 
     // Garmin's usual zone colours.

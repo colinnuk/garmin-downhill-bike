@@ -7,16 +7,20 @@ import Toybox.WatchUi;
 class SummaryView extends WatchUi.View {
 
     private var _stats as SessionStats;
-    private var _title as String;
+    private var _screen as SessionScreen;
 
     function initialize(stats as SessionStats) {
         View.initialize();
         _stats = stats;
-        _title = WatchUi.loadResource(Rez.Strings.SummaryTitle) as String;
+        _screen = new SessionScreen(WatchUi.loadResource(Rez.Strings.SummaryTitle) as String);
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _screen.layout(dc);
     }
 
     function onUpdate(dc as Dc) as Void {
-        StatsGrid.drawSession(dc, _title, _stats);
+        _screen.draw(dc, _stats);
     }
 }
 

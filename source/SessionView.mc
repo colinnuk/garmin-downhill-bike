@@ -8,13 +8,17 @@ class SessionView extends WatchUi.View {
 
     private var _controller as RecordingController;
     private var _refresh as Timer.Timer;
-    private var _title as String;
+    private var _screen as SessionScreen;
 
     function initialize(controller as RecordingController) {
         View.initialize();
         _controller = controller;
         _refresh = new Timer.Timer();
-        _title = WatchUi.loadResource(Rez.Strings.SessionTitle) as String;
+        _screen = new SessionScreen(WatchUi.loadResource(Rez.Strings.SessionTitle) as String);
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _screen.layout(dc);
     }
 
     function onShow() as Void {
@@ -30,6 +34,6 @@ class SessionView extends WatchUi.View {
     }
 
     function onUpdate(dc as Dc) as Void {
-        StatsGrid.drawSession(dc, _title, _controller.getSessionStats());
+        _screen.draw(dc, _controller.getSessionStats());
     }
 }
