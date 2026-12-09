@@ -3,45 +3,50 @@ import Toybox.WatchUi;
 
 class RecordingDelegate extends WatchUi.BehaviorDelegate {
 
-    // Current Run, Session, HR & Sensors, Runs; then Map, last, where the watch has one.
-    private const MAP_SCREEN = 4;
-
     private var _controller as RecordingController;
-    private var _screen as Number = 0;
-    private var _screenCount as Number;
+    // The rider's screens, in the order UP/DOWN cycles them, and the one showing.
+    private var _screens as Array<ScreenConfig.Screen>;
+    private var _index as Number = 0;
 
     function initialize(controller as RecordingController) {
         BehaviorDelegate.initialize();
         _controller = controller;
-        _screenCount = MapScreen.isAvailable() ? MAP_SCREEN + 1 : MAP_SCREEN;
+        _screens = ScreenStore.load();
+    }
+
+    // A fresh view of the current screen, for the first switch to this delegate
+    // and for returning to it after the screens are edited.
+    function currentView() as WatchUi.View {
+        var screen = _screens[_index];
+        var type = ScreenConfig.typeOf(screen);
+        if (type == ScreenConfig.DATA) {
+            return new DataScreenView(_controller, screen);
+        } else if (type == ScreenConfig.RUNS) {
+            return new RunsView(_controller);
+        }
+        return MapScreen.create();
+    }
+
+    // A new screen list (after an edit), keeping the same position where it can.
+    function setScreens(screens as Array<ScreenConfig.Screen>) as Void {
+        _screens = screens;
+        _index = ScreenConfig.clamp(_index, screens.size());
     }
 
     // DOWN and UP cycle the data screens, wrapping round.
     function onNextPage() as Boolean {
-        showScreen((_screen + 1) % _screenCount, WatchUi.SLIDE_UP);
+        showScreen(ScreenConfig.next(_index, _screens.size()), WatchUi.SLIDE_UP);
         return true;
     }
 
     function onPreviousPage() as Boolean {
-        showScreen((_screen + _screenCount - 1) % _screenCount, WatchUi.SLIDE_DOWN);
+        showScreen(ScreenConfig.previous(_index, _screens.size()), WatchUi.SLIDE_DOWN);
         return true;
     }
 
-    private function showScreen(screen as Number, transition as WatchUi.SlideType) as Void {
-        _screen = screen;
-        var view;
-        if (screen == 0) {
-            view = new CurrentRunView(_controller);
-        } else if (screen == 1) {
-            view = new SessionView(_controller);
-        } else if (screen == 2) {
-            view = new HrSensorsView();
-        } else if (screen == 3) {
-            view = new RunsView(_controller);
-        } else {
-            view = MapScreen.create();
-        }
-        WatchUi.switchToView(view, self, transition);
+    private function showScreen(index as Number, transition as WatchUi.SlideType) as Void {
+        _index = index;
+        WatchUi.switchToView(currentView(), self, transition);
     }
 
     // START while recording opens Resume / Save / Discard / Settings.
