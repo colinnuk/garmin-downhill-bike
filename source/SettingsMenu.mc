@@ -3,19 +3,22 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// The on-watch Settings menu: Uplift Detection (the four thresholds) and Run Alerts.
+// The on-watch Settings menu: Data Screens (see DataScreensMenu), Uplift
+// Detection (the four thresholds) and Run Alerts.
 // Edits write the same properties as the phone settings, then apply at once
 // through DownhillMtbApp.applySettings(), since Properties.setValue doesn't fire
 // onSettingsChanged(). The picker maths lives in SettingsValues.
 module SettingsMenu {
 
     // Opened from the GPS-wait screen (MENU) and from the START menu while recording.
-    // BACK pops it, returning to wherever it was opened from.
-    function push() as Void {
+    // BACK pops it, returning to wherever it was opened from. recording is the
+    // recording delegate that Data Screens edits go to, or null before recording.
+    function push(recording as RecordingDelegate?) as Void {
         var menu = new WatchUi.Menu2({:title => Rez.Strings.Settings});
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.DataScreens, null, :screens, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.UpliftDetection, null, :uplift, null));
         menu.addItem(new WatchUi.ToggleMenuItem(Rez.Strings.RunAlerts, null, :runAlerts, RunAlerts.loadSetting(), null));
-        WatchUi.pushView(menu, new SettingsMenuDelegate(), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(menu, new SettingsMenuDelegate(recording), WatchUi.SLIDE_LEFT);
     }
 
     function apply() as Void {
@@ -29,13 +32,19 @@ module SettingsMenu {
 
 class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-    function initialize() {
+    private var _recording as RecordingDelegate?;
+
+    function initialize(recording as RecordingDelegate?) {
         Menu2InputDelegate.initialize();
+        _recording = recording;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
-        if (id == :uplift) {
+        if (id == :screens) {
+            var delegate = new DataScreensMenuDelegate(_recording);
+            WatchUi.pushView(delegate.getMenu(), delegate, WatchUi.SLIDE_LEFT);
+        } else if (id == :uplift) {
             var delegate = new UpliftMenuDelegate();
             WatchUi.pushView(delegate.getMenu(), delegate, WatchUi.SLIDE_LEFT);
         } else if (id == :runAlerts) {

@@ -7,6 +7,8 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
     // The rider's screens, in the order UP/DOWN cycles them, and the one showing.
     private var _screens as Array<ScreenConfig.Screen>;
     private var _index as Number = 0;
+    // The list changed in Settings since the current view was built.
+    private var _edited as Boolean = false;
 
     function initialize(controller as RecordingController) {
         BehaviorDelegate.initialize();
@@ -28,9 +30,22 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
     }
 
     // A new screen list (after an edit), keeping the same position where it can.
+    // The view showing is rebuilt on resume().
     function setScreens(screens as Array<ScreenConfig.Screen>) as Void {
         _screens = screens;
         _index = ScreenConfig.clamp(_index, screens.size());
+        _edited = true;
+    }
+
+    // Closes the START menu (the top view). If the screens were edited meanwhile,
+    // the screen under it is swapped for a fresh view at the same (clamped)
+    // position, so the stack still holds exactly one screen with this delegate.
+    function resume() as Void {
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        if (_edited) {
+            _edited = false;
+            WatchUi.switchToView(currentView(), self, WatchUi.SLIDE_IMMEDIATE);
+        }
     }
 
     // DOWN and UP cycle the data screens, wrapping round.
@@ -56,7 +71,7 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Save, null, :save, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Discard, null, :discard, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Settings, null, :settings, null));
-        WatchUi.pushView(menu, new SessionMenuDelegate(_controller), WatchUi.SLIDE_UP);
+        WatchUi.pushView(menu, new SessionMenuDelegate(_controller, self),WatchUi.SLIDE_UP);
         return true;
     }
 

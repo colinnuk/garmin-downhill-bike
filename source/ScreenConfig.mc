@@ -126,6 +126,13 @@ module ScreenConfig {
         return result;
     }
 
+    // The list with the screen at index replaced, e.g. by an edited copy.
+    function replace(list as Array<Screen>, index as Number, screen as Screen) as Array<Screen> {
+        var result = list.slice(0, null);
+        result[index] = screen;
+        return result;
+    }
+
     // --- Editing a data screen ---
 
     // The screen with a new layout, keeping its first fields and filling any new

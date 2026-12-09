@@ -31,6 +31,27 @@
     <string id="Ok">OK</string>
     <string id="RestoreDefaultsConfirm">Restore default thresholds?</string>
 
+    <string id="DataScreens">Data Screens</string>
+    <string id="AddScreen">Add Screen</string>
+    <string id="DataScreen">Data screen</string>
+    <string id="Map">Map</string>
+    <string id="RestoreScreensConfirm">Restore default screens?</string>
+    <string id="Layout">Layout</string>
+    <string id="Header">Header</string>
+    <!-- $1$ is the slot number. -->
+    <string id="FieldSlot">Field $1$</string>
+    <string id="OneField">1 field</string>
+    <!-- $1$ is the field count, 2 to 4. -->
+    <string id="FieldCount">$1$ fields</string>
+    <string id="HeaderNone">None</string>
+    <string id="HeaderState">State badge</string>
+    <string id="HeaderClock">Clock</string>
+    <string id="HeaderTitle">Title</string>
+    <string id="MoveUp">Move Up</string>
+    <string id="MoveDown">Move Down</string>
+    <string id="Remove">Remove</string>
+    <string id="RemoveScreenConfirm">Remove this screen?</string>
+
     <string id="Runs">Runs</string>
     <string id="Exit">Exit</string>
 
