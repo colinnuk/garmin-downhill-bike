@@ -251,6 +251,19 @@ function runsAndMapAreNeverAddedTwice(logger as Logger) as Boolean {
 }
 
 (:test)
+function replacingAScreenPutsTheEditedOneInItsPlaceOnly(logger as Logger) as Boolean {
+    var list = ScreenConfig.defaults(true);
+    var edited = ScreenConfig.setLayout(list[1], 1);
+    var result = ScreenConfig.replace(list, 1, edited);
+    ScreenConfigFixture.assertScreen(result[1], "Session", ScreenConfig.HEADER_TITLE, 1, [DataFields.RUNS]);
+    Test.assertEqual(ScreenConfigFixture.names(result), "Current Run|Session|HR & Sensors");
+    Test.assertEqual(result.size(), 5);
+    // The given list is left alone.
+    Test.assertEqual(ScreenConfig.layoutOf(list[1]), 4);
+    return true;
+}
+
+(:test)
 function mapIsNeverAddedWhereUnavailable(logger as Logger) as Boolean {
     var list = ScreenConfig.defaults(false);
     Test.assertEqual(ScreenConfig.add(list, ScreenConfig.MAP, false).size(), 4);
