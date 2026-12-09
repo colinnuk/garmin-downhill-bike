@@ -72,24 +72,11 @@ class HrSensorsView extends WatchUi.View {
             DisplayUnits.timeOfDayText(clock.hour, clock.min, System.getDeviceSettings().is24Hour),
             Graphics.COLOR_WHITE);
         ScreenRows.drawText(dc, rows[1], slots[1], DisplayUnits.readingText(hr), Graphics.COLOR_RED);
-        ScreenRows.drawText(dc, rows[2], slots[2], zone == null ? "bpm" : "bpm  Z" + zone, zoneColor(zone));
+        ScreenRows.drawText(dc, rows[2], slots[2], zone == null ? "bpm" : "bpm  Z" + zone,
+            DataFields.zoneColor(zone));
         ScreenRows.drawDivider(dc, slots[3], rows[5], slots[5]);
         ScreenRows.drawFields(dc, rows[4], slots[4], rows[5], slots[5],
             [DisplayUnits.readingText(power), DisplayUnits.readingText(cadence)] as Array<String>,
             ["W", "rpm"] as Array<String>);
-    }
-
-    // Garmin's usual zone colours.
-    private function zoneColor(zone as Number?) as Graphics.ColorType {
-        if (zone == null || zone <= 1) {
-            return Graphics.COLOR_LT_GRAY;
-        } else if (zone == 2) {
-            return Graphics.COLOR_BLUE;
-        } else if (zone == 3) {
-            return Graphics.COLOR_GREEN;
-        } else if (zone == 4) {
-            return Graphics.COLOR_ORANGE;
-        }
-        return Graphics.COLOR_RED;
     }
 }
