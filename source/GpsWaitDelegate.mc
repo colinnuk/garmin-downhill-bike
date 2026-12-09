@@ -18,6 +18,12 @@ class GpsWaitDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // MENU (hold UP) opens Settings.
+    function onMenu() as Boolean {
+        SettingsMenu.push();
+        return true;
+    }
+
     // BACK on the GPS-wait screen exits the app: leaving it unhandled pops the
     // root view, which closes the app like the native activities do.
     function onBack() as Boolean {

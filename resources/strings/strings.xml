@@ -20,6 +20,17 @@
     <string id="Discard">Discard</string>
     <string id="DiscardConfirm">Discard activity?</string>
 
+    <string id="Settings">Settings</string>
+    <string id="UpliftDetection">Uplift Detection</string>
+    <string id="RunAlerts">Run Alerts</string>
+    <string id="ClimbRate">Climb rate</string>
+    <string id="UpliftSpeed">Uplift speed</string>
+    <string id="HoldTime">Hold time</string>
+    <string id="ResumeSpeed">Resume speed</string>
+    <string id="RestoreDefaults">Restore defaults</string>
+    <string id="Ok">OK</string>
+    <string id="RestoreDefaultsConfirm">Restore default thresholds?</string>
+
     <string id="Runs">Runs</string>
     <string id="Exit">Exit</string>
 
