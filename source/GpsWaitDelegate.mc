@@ -22,7 +22,8 @@ class GpsWaitDelegate extends WatchUi.BehaviorDelegate {
 
     // MENU (hold UP) opens Settings.
     function onMenu() as Boolean {
-        SettingsMenu.push();
+        // Not recording yet: screen edits are picked up when recording starts.
+        SettingsMenu.push(null);
         return true;
     }
 
