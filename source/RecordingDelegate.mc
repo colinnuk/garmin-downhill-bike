@@ -71,7 +71,7 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Save, null, :save, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Discard, null, :discard, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Settings, null, :settings, null));
-        WatchUi.pushView(menu, new SessionMenuDelegate(_controller, self),WatchUi.SLIDE_UP);
+        WatchUi.pushView(menu, new SessionMenuDelegate(_controller, self), WatchUi.SLIDE_UP);
         return true;
     }
 

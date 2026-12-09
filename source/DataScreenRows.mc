@@ -52,6 +52,8 @@ module DataScreenRows {
             name as String, stateTexts as Array<String>) as Plan {
         var plan = new Plan();
         plan.fields = slotFields(layout, fields);
+        // slotFields repairs a bad layout; build the rows for the one it chose.
+        layout = plan.fields.size();
 
         if (header == ScreenConfig.HEADER_STATE) {
             plan.add(ScreenRows.badge(ScreenRows.LABEL_FONTS, stateTexts), ROLE_BADGE, [] as Array<Number>);

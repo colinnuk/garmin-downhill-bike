@@ -139,6 +139,21 @@ function missingOrUnknownFieldsFallBackToTheLayoutDefaults(logger as Logger) as 
 }
 
 (:test)
+function anUnknownLayoutBuildsTheDefaultLayoutsRows(logger as Logger) as Boolean {
+    // Every row's slots must be in range, so drawing can't index past the fields.
+    var plan = DataScreenRows.build(ScreenConfig.HEADER_NONE, 9, [] as Array<Number>, "Screen 1", STATE_TEXTS);
+    var expected = DataScreenRows.build(ScreenConfig.HEADER_NONE, ScreenConfig.DEFAULT_LAYOUT,
+        [] as Array<Number>, "Screen 1", STATE_TEXTS);
+    assertRowsEqual(plan.rows, expected.rows);
+    for (var i = 0; i < plan.slotFields.size(); i++) {
+        for (var s = 0; s < plan.slotFields[i].size(); s++) {
+            Test.assert(plan.slotFields[i][s] < plan.fields.size());
+        }
+    }
+    return true;
+}
+
+(:test)
 function theTitleIsTheScreenNameInCapitals(logger as Logger) as Boolean {
     Test.assertEqual(DataScreenRows.titleText("HR & Sensors"), "HR & SENSORS");
     return true;
