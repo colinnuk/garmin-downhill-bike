@@ -128,14 +128,25 @@ module ScreenRows {
     function drawFields(dc as Dc, valueRow as Row, valueSlot as ScreenLayout.Slot,
             labelRow as Row, labelSlot as ScreenLayout.Slot,
             values as Array<String>, labels as Array<String>) as Void {
+        var white = Graphics.COLOR_WHITE;
+        var grey = Graphics.COLOR_LT_GRAY;
+        drawColoredFields(dc, valueRow, valueSlot, labelRow, labelSlot, values, labels,
+            [white, white] as Array<Graphics.ColorType>, [grey, grey] as Array<Graphics.ColorType>);
+    }
+
+    // As drawFields, with each column's value and label colour.
+    function drawColoredFields(dc as Dc, valueRow as Row, valueSlot as ScreenLayout.Slot,
+            labelRow as Row, labelSlot as ScreenLayout.Slot,
+            values as Array<String>, labels as Array<String>,
+            valueColors as Array<Graphics.ColorType>, labelColors as Array<Graphics.ColorType>) as Void {
         var cx = dc.getWidth() / 2;
         var half = valueSlot.halfWidth < labelSlot.halfWidth ? valueSlot.halfWidth : labelSlot.halfWidth;
         var xs = [cx - half / 2, cx + half / 2] as Array<Number>;
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         for (var i = 0; i < 2; i++) {
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(valueColors[i], Graphics.COLOR_TRANSPARENT);
             dc.drawText(xs[i], valueSlot.y, fontFor(valueRow, valueSlot), values[i], center);
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(labelColors[i], Graphics.COLOR_TRANSPARENT);
             dc.drawText(xs[i], labelSlot.y, fontFor(labelRow, labelSlot), labels[i], center);
         }
     }
