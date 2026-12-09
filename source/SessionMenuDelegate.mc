@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// Resume / Save / Discard. BACK on the menu behaves like Resume.
+// Resume / Save / Discard / Settings. BACK on the menu behaves like Resume.
 class SessionMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     private var _controller as RecordingController;
@@ -27,6 +27,9 @@ class SessionMenuDelegate extends WatchUi.Menu2InputDelegate {
                 new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.DiscardConfirm) as String),
                 new DiscardConfirmationDelegate(_controller),
                 WatchUi.SLIDE_IMMEDIATE);
+        } else if (id == :settings) {
+            // BACK from Settings returns to this menu.
+            SettingsMenu.push();
         }
     }
 }

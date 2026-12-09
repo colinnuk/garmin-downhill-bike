@@ -44,12 +44,13 @@ class RecordingDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.switchToView(view, self, transition);
     }
 
-    // START while recording opens Resume / Save / Discard.
+    // START while recording opens Resume / Save / Discard / Settings.
     function onSelect() as Boolean {
         var menu = new WatchUi.Menu2({:title => Rez.Strings.AppName});
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Resume, null, :resume, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Save, null, :save, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Discard, null, :discard, null));
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.Settings, null, :settings, null));
         WatchUi.pushView(menu, new SessionMenuDelegate(_controller), WatchUi.SLIDE_UP);
         return true;
     }
