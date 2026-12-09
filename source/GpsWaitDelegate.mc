@@ -14,7 +14,16 @@ class GpsWaitDelegate extends WatchUi.BehaviorDelegate {
     // starting before the fix is good).
     function onSelect() as Boolean {
         _controller.begin();
-        WatchUi.switchToView(new CurrentRunView(_controller), new RecordingDelegate(_controller), WatchUi.SLIDE_IMMEDIATE);
+        // Recording opens on the first screen in the rider's list.
+        var delegate = new RecordingDelegate(_controller);
+        WatchUi.switchToView(delegate.currentView(), delegate, WatchUi.SLIDE_IMMEDIATE);
+        return true;
+    }
+
+    // MENU (hold UP) opens Settings.
+    function onMenu() as Boolean {
+        // Not recording yet: screen edits are picked up when recording starts.
+        SettingsMenu.push(null);
         return true;
     }
 

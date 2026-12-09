@@ -2,20 +2,22 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// Resume / Save / Discard. BACK on the menu behaves like Resume.
+// Resume / Save / Discard / Settings. BACK on the menu behaves like Resume.
 class SessionMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     private var _controller as RecordingController;
+    private var _recording as RecordingDelegate;
 
-    function initialize(controller as RecordingController) {
+    function initialize(controller as RecordingController, recording as RecordingDelegate) {
         Menu2InputDelegate.initialize();
         _controller = controller;
+        _recording = recording;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         if (id == :resume) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            _recording.resume();
         } else if (id == :save) {
             _controller.save();
             WatchUi.switchToView(
@@ -27,7 +29,15 @@ class SessionMenuDelegate extends WatchUi.Menu2InputDelegate {
                 new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.DiscardConfirm) as String),
                 new DiscardConfirmationDelegate(_controller),
                 WatchUi.SLIDE_IMMEDIATE);
+        } else if (id == :settings) {
+            // BACK from Settings returns to this menu. Screen edits go to the
+            // recording delegate and show on Resume.
+            SettingsMenu.push(_recording);
         }
+    }
+
+    function onBack() as Void {
+        _recording.resume();
     }
 }
 

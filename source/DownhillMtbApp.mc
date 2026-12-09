@@ -57,6 +57,13 @@ class DownhillMtbApp extends Application.AppBase {
 
     // Settings edited in Garmin Connect / Connect IQ while the app runs.
     function onSettingsChanged() as Void {
+        applySettings();
+    }
+
+    // Applies the current settings at once, mid-recording included. Called for phone
+    // edits and by the on-watch Settings menu (Properties.setValue doesn't fire
+    // onSettingsChanged).
+    function applySettings() as Void {
         _controller.setDetectorConfig(detectorConfig());
         _alerts.setEnabled(RunAlerts.loadSetting());
         WatchUi.requestUpdate();
