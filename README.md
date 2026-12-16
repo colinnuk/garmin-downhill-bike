@@ -2,34 +2,43 @@
 
 **Downhill MTB**: a Connect IQ watch activity for downhill mountain biking. It records rides like the native Mountain Bike app, but detects uplift (lifts, gondolas, shuttles) the way the Ski app does and leaves it out.
 
-Target device: Fenix 7 (`fenix7`). More devices are added to `manifest.xml` as the build validates them (see [Devices](#devices)).
+Target devices: Fenix 7 family, Fenix 8 (including Pro and Fenix E), Epix 2 / Epix 2 Pro, Enduro 3, Forerunner 965 and Edge 540. Only the Fenix 7 has had its screens checked in the simulator (see [Devices](#devices)).
 
 ## Devices
 
-`manifest.xml` lists only devices whose build and screens have been checked. Today that is **`fenix7`** alone, because it is the only watch profile installed on the development machine.
+`manifest.xml` lists every device that passes the [CI](#ci) strict build (`-l 3`). Passing the build means the app compiles and type-checks against that device's profile. It does **not** mean its screens have been looked at: apart from `fenix7`, none of the listed devices has been checked in the simulator.
 
-Every screen lays itself out from the screen's width, height and shape (`source/ScreenLayout.mc`, `source/ScreenRows.mc`): each row is measured with the device's own fonts, stepping down to smaller fonts until the whole stack fits inside the round bezel, the semi-octagon outline, or clear of an Instinct-style sub-screen. Unit tests cover the fitting on 176 px, 260 px and 454 px round screens and a 176 px semi-octagon, but the real fonts of the devices below have not been checked.
-
-Not validated yet, so not in the manifest (device profile not installed):
-
-| Family | Profile IDs to try |
+| Family | Profile IDs in the manifest |
 | --- | --- |
-| Fenix 7 family | `fenix7s`, `fenix7x`, `fenix7pro`, `fenix7spro`, `fenix7xpro`, `fenix7pronowifi`, `fenix7xpronowifi` |
-| Fenix 6 | `fenix6`, `fenix6s`, `fenix6pro`, `fenix6spro`, `fenix6xpro` |
-| Fenix 8 | `fenix8solar47mm`, `fenix8solar51mm`, `fenix843mm`, `fenix847mm` |
+| Fenix 7 family | `fenix7` (screens checked in the simulator), `fenix7s`, `fenix7x`, `fenix7pro`, `fenix7spro`, `fenix7xpro`, `fenix7pronowifi`, `fenix7xpronowifi` |
+| Fenix 8 / Fenix 8 Pro / Fenix E | `fenix843mm`, `fenix847mm`, `fenix8solar47mm`, `fenix8solar51mm`, `fenix8pro47mm`, `fenixe` |
 | Epix 2 / Epix 2 Pro (AMOLED) | `epix2`, `epix2pro42mm`, `epix2pro47mm`, `epix2pro51mm` |
-| Enduro 2 / 3 | `enduro2`, `enduro3` |
-| Forerunner | `fr255`, `fr255s`, `fr255m`, `fr255sm`, `fr265`, `fr265s`, `fr955`, `fr965` |
-| Instinct 2 / 3 (semi-octagon, sub-screen) | `instinct2`, `instinct2s`, `instinct2x`, `instinct3amoled45mm`, `instinct3amoled50mm`, `instinct3solar45mm` |
+| Enduro 3 | `enduro3` |
+| Forerunner 965 | `fr965` |
+| Edge 540 | `edge540` |
 
-Profile IDs are the SDK Manager's names; check them there, as the list changes with new models. Devices to leave out even once a profile is installed: any without a barometric altimeter (uplift detection needs it; check each Instinct variant's spec), and any whose API level is below the manifest's `minApiLevel` (3.2.0).
+**Edge 540 is untested.** It's a bike computer, not a watch: a rectangular screen with UP/DOWN button navigation and a different button layout. The app compiles for it, but it may look or behave wrong there.
+
+The build warns that the 40×40 launcher icon is scaled to fit the larger or smaller launcher size on the Epix 2, Fenix 8, Fenix E, Forerunner 965 and Edge 540. The icon still works; it may just look soft.
+
+Every screen lays itself out from the screen's width, height and shape (`source/ScreenLayout.mc`, `source/ScreenRows.mc`): each row is measured with the device's own fonts, stepping down to smaller fonts until the whole stack fits inside the round bezel, the semi-octagon outline, or clear of an Instinct-style sub-screen. Unit tests cover the fitting on 176 px, 260 px and 454 px round screens and a 176 px semi-octagon, but the real fonts of the devices above (other than `fenix7`) have not been checked.
+
+Not in the manifest:
+
+| Family | Profile IDs | Reason |
+| --- | --- | --- |
+| Enduro 2 | `enduro2` | No device profile in the CI image (`ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0`). |
+| Fenix 6 | `fenix6`, `fenix6s`, `fenix6pro`, `fenix6spro`, `fenix6xpro` | Not targeted. |
+| Forerunner | `fr255`, `fr255s`, `fr255m`, `fr255sm`, `fr265`, `fr265s`, `fr955` | Not targeted. |
+| Instinct 2 / 3 (semi-octagon, sub-screen) | `instinct2`, `instinct2s`, `instinct2x`, `instinct3amoled45mm`, `instinct3amoled50mm`, `instinct3solar45mm` | Not targeted. |
+
+Profile IDs are the SDK Manager's names; check them there (or with `docker run --rm --entrypoint ls ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0 /root/.Garmin/ConnectIQ/Devices` for the CI image), as the list changes with new models. Devices to leave out even if they build: any without a barometric altimeter (uplift detection needs it; check each Instinct variant's spec), and any whose API level is below the manifest's `minApiLevel` (3.2.0). A device that fails the strict build is left out and listed above with the reason. The app code isn't changed to make it build.
 
 To add a device:
 
-1. Download its profile in the SDK Manager (**Devices** tab).
-2. `.\build.ps1 build -Device <id>`: must build cleanly.
-3. `.\build.ps1 run -Device <id>`: check GPS-wait, Current Run, Session, HR & Sensors, Runs, Map (where the watch has one), the run-end popup (BACK while recording), the menu (START), Settings (hold UP on GPS-wait, or START → Settings) with Data Screens (the list, a data screen's editor, the Layout, Header and field lists, Add Screen, and the Remove and Restore defaults confirmations), Uplift Detection, each threshold picker and the Restore defaults confirmation, and the summary (Save) and its Runs list (START, then Runs) for clipped text.
-4. Add `<iq:product id="<id>"/>` to `manifest.xml` and remove it from the table above.
+1. Add `<iq:product id="<id>"/>` to `manifest.xml` and remove it from the table above.
+2. Open a pull request. The CI build must pass, with the device showing ✅ in the run's summary table.
+3. Recommended: check its screens in the simulator. Download its profile in the SDK Manager (**Devices** tab), then run `.\build.ps1 run -Device <id>` and check GPS-wait, Current Run, Session, HR & Sensors, Runs, Map (where the watch has one), the run-end popup (BACK while recording), the menu (START), Settings (hold UP on GPS-wait, or START → Settings) with Data Screens (the list, a data screen's editor, the Layout, Header and field lists, Add Screen, and the Remove and Restore defaults confirmations), Uplift Detection, each threshold picker and the Restore defaults confirmation, and the summary (Save) and its Runs list (START, then Runs) for clipped text. Once checked, mark it in the table above as you would `fenix7`.
 
 ## Prerequisites
 
