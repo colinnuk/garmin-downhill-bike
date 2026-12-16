@@ -50,7 +50,7 @@ The key is never committed. Point the build at it in one of these ways (the firs
    ```
 3. A `.dev-key-path` file in the repo root (gitignored) whose first line is the key's path.
 
-`.gitignore` excludes key files (`*.der`, `*.pem`, `developer_key*`), build output (`bin/`, `*.prg`) and local config (`.dev-key-path`).
+`.gitignore` excludes key files (`*.der`, `*.pem`, `developer_key*`), build output (`bin/`, `out/`, `*.prg`, `*.iq`) and local config (`.dev-key-path`).
 
 ## Commands
 
@@ -68,6 +68,48 @@ Unit tests live in `test/` and are compiled only into the unit-test build.
 2. Connect the watch by USB. It mounts as a drive (on newer firmware it appears as an MTP device named after the watch).
 3. Copy `bin\DownhillMtb-fenix7.prg` to `GARMIN\APPS\` on the watch.
 4. Disconnect. "Downhill MTB" appears in the watch's activity list.
+
+## CI
+
+The **Build** workflow (`.github/workflows/build.yml`) runs on every pull request, on every push to `main`, and on demand (**Actions → Build → Run workflow**). A newer push to the same branch cancels the run already in progress. It runs on Linux in the `ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0` container (Connect IQ SDK 9.3.0) and:
+
+1. Compiles the app for each device in `manifest.xml` on its own, with the same strict type check as `build.ps1` (`-l 3`). It carries on after a failure, so one run shows every broken device.
+2. Adds a pass/fail table for each device to the run's summary page. The run fails if any device fails.
+3. If every device passes, exports a signed release package and uploads it as the artifact **`DownhillMtb-<short sha>`** (download it from the bottom of the run's summary page). The artifact contains `DownhillMtb.iq`, ready for the Connect IQ store. Uploading it to the store is still done by hand.
+
+For a pull request, the commit is the one GitHub builds: the PR merged into its base branch.
+
+The build logic lives in `.github/scripts/build.sh` (POSIX `sh`), which takes the path of a decoded DER key and the output `.iq` path.
+
+### Signing key secret
+
+The build signs with your developer key, stored base64-encoded as the repository secret **`GARMIN_DEV_KEY_B64`**. Without it (for example on a fork or a Dependabot PR) the build job is **skipped**, not failed. In the workflow the key is decoded to the runner's temp folder (outside the workspace, mode 600) and deleted at the end of the job, even if it fails.
+
+To create the secret, base64-encode your DER key:
+
+```bash
+base64 -w0 developer_key > key.b64
+```
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\developer_key')) | Set-Content -NoNewline key.b64
+```
+
+Then add the contents of `key.b64` in **Settings → Secrets and variables → Actions → New repository secret**, named `GARMIN_DEV_KEY_B64`, and delete `key.b64`.
+
+### Reproducing a CI build locally
+
+With Docker, from the repo root (bash; the key's folder is mounted read-only):
+
+```bash
+docker run --rm --entrypoint sh \
+  -v "$PWD:/src" -w /src \
+  -v "/path/to/key-folder:/key:ro" \
+  ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0 \
+  .github/scripts/build.sh /key/developer_key out/DownhillMtb.iq
+```
+
+The output (`out/`, gitignored) holds a `.prg` for each device and the `.iq`. The `.iq` is a 7z archive with one compiled `.prg` for each device part number and a signed `manifest.xml`.
 
 ## Simulator tips
 

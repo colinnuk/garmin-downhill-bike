@@ -1,0 +1,73 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A job-level `if:` can't read secrets, so this job reports whether the
+  # signing key is available. Without it (forks, Dependabot) the build job is
+  # skipped rather than failed.
+  gate:
+    name: Check signing key
+    runs-on: ubuntu-latest
+    outputs:
+      has-key: ${{ steps.check.outputs.has-key }}
+    steps:
+      - id: check
+        env:
+          GARMIN_DEV_KEY_B64: ${{ secrets.GARMIN_DEV_KEY_B64 }}
+        run: |
+          if [ -n "$GARMIN_DEV_KEY_B64" ]; then
+            echo "has-key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-key=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GARMIN_DEV_KEY_B64 is not available, so the build is skipped."
+          fi
+
+  build:
+    name: Strict build and export
+    needs: gate
+    if: needs.gate.outputs.has-key == 'true'
+    runs-on: ubuntu-latest
+    container: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0
+    defaults:
+      run:
+        shell: sh -e {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decode signing key
+        env:
+          GARMIN_DEV_KEY_B64: ${{ secrets.GARMIN_DEV_KEY_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$GARMIN_DEV_KEY_B64" | base64 -d > "$RUNNER_TEMP/developer_key.der"
+          chmod 600 "$RUNNER_TEMP/developer_key.der"
+          test -s "$RUNNER_TEMP/developer_key.der"
+
+      - name: Build
+        run: sh .github/scripts/build.sh "$RUNNER_TEMP/developer_key.der" out/DownhillMtb.iq
+
+      - name: Artifact name
+        id: name
+        run: echo "artifact=DownhillMtb-$(echo "$GITHUB_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.artifact }}
+          path: out/DownhillMtb.iq
+          if-no-files-found: error
+
+      - name: Delete signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/developer_key.der"
