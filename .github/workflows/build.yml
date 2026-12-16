@@ -58,13 +58,17 @@ jobs:
       - name: Build
         run: sh .github/scripts/build.sh "$RUNNER_TEMP/developer_key.der" out/DownhillMtb.iq
 
+      # On a PR, github.sha is GitHub's temporary merge commit, so name the
+      # artifact after the PR's head commit, the one you can find on the branch.
       - name: Artifact name
-        id: name
-        run: echo "artifact=DownhillMtb-$(echo "$GITHUB_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
+        id: artifact
+        env:
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: echo "name=DownhillMtb-$(echo "$COMMIT_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.name.outputs.artifact }}
+          name: ${{ steps.artifact.outputs.name }}
           path: out/DownhillMtb.iq
           if-no-files-found: error
 

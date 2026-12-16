@@ -28,6 +28,9 @@ Not in the manifest:
 | Family | Profile IDs | Reason |
 | --- | --- | --- |
 | Enduro 2 | `enduro2` | No device profile in the CI image (`ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0`). |
+| Fenix 8 Pro (other sizes) | — | Only `fenix8pro47mm` has a profile in the CI image. |
+| Fenix 9 / Fenix 9 Pro | `fenix943mm`, `fenix947mm`, `fenix9pro43mm`, `fenix9pro47mm`, `fenix9pro51mm`, `fenix9prosolar47mm`, `fenix9prosolar51mm` | In the CI image but not added yet: not in the first device list. Add them like any other device. |
+| Enduro 4 | `enduro4` | In the CI image but not added yet: not in the first device list. |
 | Fenix 6 | `fenix6`, `fenix6s`, `fenix6pro`, `fenix6spro`, `fenix6xpro` | Not targeted. |
 | Forerunner | `fr255`, `fr255s`, `fr255m`, `fr255sm`, `fr265`, `fr265s`, `fr955` | Not targeted. |
 | Instinct 2 / 3 (semi-octagon, sub-screen) | `instinct2`, `instinct2s`, `instinct2x`, `instinct3amoled45mm`, `instinct3amoled50mm`, `instinct3solar45mm` | Not targeted. |
@@ -86,7 +89,7 @@ The **Build** workflow (`.github/workflows/build.yml`) runs on every pull reques
 2. Adds a pass/fail table for each device to the run's summary page. The run fails if any device fails.
 3. If every device passes, exports a signed release package and uploads it as the artifact **`DownhillMtb-<short sha>`** (download it from the bottom of the run's summary page). The artifact contains `DownhillMtb.iq`, ready for the Connect IQ store. Uploading it to the store is still done by hand.
 
-For a pull request, the commit is the one GitHub builds: the PR merged into its base branch.
+For a pull request, the short SHA is the PR's head commit, but what's built is that commit merged into its base branch (as GitHub always does for PR checks).
 
 The build logic lives in `.github/scripts/build.sh` (POSIX `sh`), which takes the path of a decoded DER key and the output `.iq` path.
 
