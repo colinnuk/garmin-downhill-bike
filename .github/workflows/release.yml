@@ -1,0 +1,182 @@
+name: Release
+
+# Run by hand from main: Actions → Release → Run workflow → pick the bump.
+# Bumps the app version in manifest.xml, runs the same strict build and export
+# as the Build workflow, and only if they succeed commits "Release vX.Y.Z",
+# tags vX.Y.Z, pushes both to main and publishes a GitHub Release with the .iq.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+# Releases queue up behind each other and are never cancelled, so version
+# bumps can't race.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Runs on a plain runner because the tools image has no git, so tags can only
+  # be checked here.
+  prepare:
+    name: Work out the next version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases only run from main (this run is on ${GITHUB_REF})."
+          exit 1
+
+      - name: Require the signing key
+        env:
+          GARMIN_DEV_KEY_B64: ${{ secrets.GARMIN_DEV_KEY_B64 }}
+        run: |
+          if [ -z "$GARMIN_DEV_KEY_B64" ]; then
+            echo "::error::The GARMIN_DEV_KEY_B64 secret is missing, so a release can't be signed."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: next
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version=$(sh .github/scripts/bump-version.sh "$BUMP" manifest.xml)
+          echo "Next version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Refuse an existing tag
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null \
+            || git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::Tag v$VERSION already exists. Releases are never overwritten."
+            exit 1
+          fi
+
+  build:
+    name: Strict build and export
+    needs: prepare
+    runs-on: ubuntu-latest
+    container: ghcr.io/blackshadev/garmin-connectiq-tools:9.3.0
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ needs.prepare.outputs.version }}
+    defaults:
+      run:
+        shell: sh -e {0}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases only run from main."
+          exit 1
+
+      # The same commit the prepare job checked, even if main has moved since.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Bump manifest version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          written=$(sh .github/scripts/bump-version.sh --write "$BUMP" manifest.xml)
+          if [ "$written" != "$VERSION" ]; then
+            echo "::error::Bumped to $written but expected $VERSION."
+            exit 1
+          fi
+          grep -n '<iq:application' manifest.xml
+
+      - name: Decode signing key
+        env:
+          GARMIN_DEV_KEY_B64: ${{ secrets.GARMIN_DEV_KEY_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$GARMIN_DEV_KEY_B64" | base64 -d > "$RUNNER_TEMP/developer_key.der"
+          chmod 600 "$RUNNER_TEMP/developer_key.der"
+          test -s "$RUNNER_TEMP/developer_key.der"
+
+      - name: Build
+        run: sh .github/scripts/build.sh "$RUNNER_TEMP/developer_key.der" "out/DownhillMtb-v$VERSION.iq"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-v${{ needs.prepare.outputs.version }}
+          path: |
+            out/DownhillMtb-v${{ needs.prepare.outputs.version }}.iq
+            manifest.xml
+          if-no-files-found: error
+
+      - name: Delete signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/developer_key.der"
+
+  publish:
+    name: Commit, tag and publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases only run from main."
+          exit 1
+
+      # Check out the commit the release was built from, not main's current
+      # tip: if main moved during the run, the push below is rejected instead of
+      # releasing a manifest that wasn't built.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-v${{ needs.build.outputs.version }}
+          path: ${{ runner.temp }}/release
+
+      - name: Commit and tag
+        run: |
+          cp "$RUNNER_TEMP/release/manifest.xml" manifest.xml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.xml
+          git commit -m "Release v$VERSION"
+          git tag "v$VERSION"
+
+      # A plain push, never forced. --atomic means the tag only lands if main
+      # accepts the commit as a fast-forward.
+      - name: Push to main
+        run: git push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP/release/out/DownhillMtb-v$VERSION.iq" \
+            --verify-tag --title "v$VERSION" --generate-notes

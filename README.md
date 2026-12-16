@@ -111,6 +111,21 @@ docker run --rm --entrypoint sh \
 
 The output (`out/`, gitignored) holds a `.prg` for each device and the `.iq`. The `.iq` is a 7z archive with one compiled `.prg` for each device part number and a signed `manifest.xml`.
 
+## Releasing
+
+The app's version is the `version` attribute of `<iq:application>` in `manifest.xml` (strict `X.Y.Z`, starting at `0.1.0`). Don't edit it by hand: the **Release** workflow (`.github/workflows/release.yml`) bumps it.
+
+1. Go to **Actions → Release → Run workflow**, leave the branch on **`main`** (any other branch fails straight away), pick the bump (**patch** `0.1.0 → 0.1.1`, **minor** `→ 0.2.0` or **major** `→ 1.0.0`) and run it.
+2. The workflow works out the next version, fails if the tag `vX.Y.Z` already exists, then runs the same strict build and export as the Build workflow with the bumped manifest.
+3. Only if every device builds and the export succeeds does it commit the bumped `manifest.xml` to `main` as `Release vX.Y.Z`, tag it `vX.Y.Z`, push both, and publish a GitHub Release `vX.Y.Z` with auto-generated notes and **`DownhillMtb-vX.Y.Z.iq`** attached.
+4. Download the `.iq` from the release page and upload it to the [Connect IQ store](https://apps.garmin.com/developer/) by hand (Garmin has no upload API).
+
+If the build or export fails, nothing is committed, tagged, pushed or released: fix the problem and run it again. If someone pushed to `main` while the release was running, the push is rejected (it never forces) and no release is created: just run it again. Only one release runs at a time; a second one waits for the first. If the push succeeded but creating the GitHub Release failed, the tag already exists, so create the release by hand from that tag with the `.iq` from the run's `release-vX.Y.Z` artifact.
+
+The version bump can be dry-run locally: `sh .github/scripts/bump-version.sh patch manifest.xml` prints the next version (`--write` also rewrites the manifest).
+
+> **Branch protection:** releases push straight to `main` with the workflow's built-in `GITHUB_TOKEN`. That works because `main` has no branch protection. If you add protection to `main`, the push will be rejected; switch the publish job's checkout and push to a personal access token (or a GitHub App token) that's allowed to bypass the rule. Pushes made with `GITHUB_TOKEN` don't trigger the Build workflow, which is fine because the release already ran the same build.
+
 ## Simulator tips
 
 - The GPS-wait screen shows "Acquiring GPS…" until the device reports usable GPS quality, then "GPS ready, press START".
