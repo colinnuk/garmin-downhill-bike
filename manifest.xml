@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="f56f020e475e45a2b05906db70892264" type="watch-app" name="@Strings.AppName" entry="DownhillMtbApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
+    <iq:application id="f56f020e475e45a2b05906db70892264" version="0.1.0" type="watch-app" name="@Strings.AppName" entry="DownhillMtbApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
         <!-- Only devices validated by the build are listed here. -->
         <iq:products>
             <iq:product id="fenix7"/>
