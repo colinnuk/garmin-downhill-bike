@@ -100,3 +100,66 @@ Unit tests live in `test/` and are compiled only into the unit-test build.
 - Run alerts: when a run ends (detected or by BACK) the watch vibrates twice and shows a popup with the run number, run time, vertical drop and max speed. Any button or touch closes it (the press does nothing else) and it closes by itself after 8 s. A new run gets one short vibration. Vibration follows the watch's own vibration setting. The **Run alerts** app setting (default on; **Settings → Run Alerts** on the watch) turns both off, and changes apply immediately.
 - START on the GPS-wait screen starts recording a Cycling / Downhill activity. START while recording opens Resume / Save / Discard / Settings. Save shows a session summary. BACK on it exits the app. START on it opens **Runs / Exit**: Runs (shown once at least one run has finished) lists every finished run of the session, newest first, as `#7  3:42` with the distance (`1.24 km`) below. Selecting a run does nothing. BACK goes from the list to the menu and from the menu to the summary, and Exit quits. A run still in progress at Save isn't listed. The simulator writes saved activities to `%TEMP%\com.garmin.connectiq\GARMIN\Activities\`.
 - Run and session stats on the watch count riding only. Vertical drop and total descent add up descending altitude only. Ride time is the sum of the runs. When uplift is confirmed, the hold time before it (from where the climb began) is taken off the finished run's time and max speed, so a lift or shuttle doesn't set them. Speed follows the watch's distance units and elevation its elevation units.
+
+## What's in the `.iq`
+
+The `.iq` is a **7-Zip archive, not a ZIP**; signing doesn't change its format. Windows' built-in `tar` can unpack it:
+
+```powershell
+mkdir iq; tar -xf DownhillMtb-vX.Y.Z.iq -C iq
+```
+
+(7-Zip opens it too, and recent Windows 11 File Explorer does if you rename it to `.7z`.) Inside:
+
+```text
+manifest.xml       # the manifest, listing each part number's .prg and its signature
+manifest.sig2      # signature over the manifest
+dev_key.pub        # your public key (the private key is never in the .iq)
+006-B3906-00/      # one folder per device part number
+  DownhillMtb-vX.Y.Z.prg
+  debug.xml
+  006-B3906-00-settings.json
+…
+```
+
+Folders are named by Garmin **part number**, not by profile ID, and one device can have several part numbers (usually regional variants), so there are more folders than devices in the manifest. Each Build and Release run's summary table maps them: for example `fenix7` → `006-B3906-00`, `006-B3909-00` and `edge540` → `006-B4061-00`.
+
+The `v0.2.0` `.iq` has 31 part-number folders. The device names come from [Logiqx/garmin-ids](https://github.com/Logiqx/garmin-ids). The profile column is confirmed (✔) only where the SDK profile was checked; the rest are inferred from the names, and `?` marks the least certain. The summary table of the next CI run is the authority.
+
+| Part number | Device | Profile |
+| --- | --- | --- |
+| `006-B3905-00`, `006-B3908-00` (Asia) | fēnix 7S | `fenix7s` |
+| `006-B3906-00`, `006-B3909-00` (Asia) | fēnix 7 | `fenix7` ✔ |
+| `006-B3907-00`, `006-B3910-00` (Asia) | fēnix 7X | `fenix7x` |
+| `006-B4135-00` | tactix 7 | `fenix7x`? |
+| `006-B4374-00` | fēnix 7S Pro | `fenix7spro` |
+| `006-B4375-00` | fēnix 7 Pro | `fenix7pro` |
+| `006-B4376-00` | fēnix 7X Pro | `fenix7xpro` |
+| `006-B4341-00` | Enduro 2 | `fenix7xpro`? |
+| `006-B4595-00` | fēnix 7 Pro Solar, no Wi-Fi | `fenix7pronowifi` |
+| `006-B4596-00` | fēnix 7X Pro, no Wi-Fi | `fenix7xpronowifi` |
+| `006-B4532-00` | fēnix 8 47 mm Solar | `fenix8solar47mm` |
+| `006-B4533-00` | fēnix 8 51 mm Solar | `fenix8solar51mm` |
+| `006-B4776-00` | tactix 8 51 mm Solar | `fenix8solar51mm`? |
+| `006-B4534-00` | fēnix 8 43 mm AMOLED | `fenix843mm` |
+| `006-B4536-00` | fēnix 8 47/51 mm AMOLED | `fenix847mm` |
+| `006-B4775-00` | tactix 8 47 mm AMOLED | `fenix847mm`? |
+| `006-B4631-00` | fēnix 8 Pro | `fenix8pro47mm` |
+| `006-B4666-00` | fēnix E | `fenixe` |
+| `006-B3943-00`, `006-B3944-00` (Asia) | epix (Gen 2) | `epix2` |
+| `006-B4312-00` | epix Pro 42 mm | `epix2pro42mm` |
+| `006-B4313-00` | epix Pro 47 mm | `epix2pro47mm` |
+| `006-B4314-00` | epix Pro 51 mm | `epix2pro51mm` |
+| `006-B4542-00` | tactix 7 AMOLED | `epix2pro51mm`? |
+| `006-B4556-00` | D2 Mach 1 Pro | `epix2pro51mm`? |
+| `006-B4575-00` | Enduro 3 | `enduro3` |
+| `006-B4315-00` | Forerunner 965 | `fr965` |
+| `006-B4061-00` | Edge 540 | `edge540` ✔ |
+
+Some profiles cover sibling models on the same hardware, so the `.iq` also reaches tactix 7, tactix 7 AMOLED, tactix 8, D2 Mach 1 Pro and Enduro 2, none of which is named in the manifest.
+
+`build.sh` reads the names and part numbers from each device profile's `compiler.json` in the SDK (`DEVICES_DIR`, by default `$HOME/.Garmin/ConnectIQ/Devices` or `/root/.Garmin/ConnectIQ/Devices`). If a profile can't be found, its row shows `?`; that never fails the build. To look one up on a PC with the SDK:
+
+```powershell
+Get-Content "$env:APPDATA\Garmin\ConnectIQ\Devices\fenix7\compiler.json" | ConvertFrom-Json | Select-Object displayName, @{n='parts';e={$_.partNumbers.number}}
+```
